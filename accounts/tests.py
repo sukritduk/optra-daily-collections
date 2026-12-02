@@ -106,3 +106,10 @@ class RoleTests(TestCase):
             log.save()
         with self.assertRaises(ValidationError):
             log.delete()
+
+
+class PublicPagesTests(TestCase):
+    def test_privacy_and_terms_open_without_login(self):
+        for url in ("/privacy/", "/terms/"):
+            r = self.client.get(url)
+            self.assertEqual(r.status_code, 200, url)
