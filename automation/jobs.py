@@ -29,7 +29,9 @@ log = logging.getLogger(__name__)
 ROOT_FOLDER = "Optra Clinic App Backups"
 FULL_PREFIX = "optra-full-"
 DB_PREFIX = "optra-db-"
-NIGHT_HOURS = range(1, 6)  # 1 AM to 5:59 AM IST for heavy backups
+# Hours (IST) when the heavy backups may run. A free PythonAnywhere account allows only one
+# daily scheduled task, so a trial can set BACKUP_HOURS=21 to run them with the 9:30 PM job.
+NIGHT_HOURS = [int(h) for h in os.environ.get("BACKUP_HOURS", "1,2,3,4,5").split(",") if h.strip().isdigit()]
 
 
 def local_now():
