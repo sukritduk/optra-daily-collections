@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Enter code{% endblock %}
+{% block content %}
+<div class="card narrow">
+  <h1>Enter your code</h1>
+  <p>Open your authenticator app and type the 6-digit code for <strong>Optra Daily Collections</strong>.</p>
+  {% for e in form.non_field_errors %}<div class="msg error">{{ e }}</div>{% endfor %}
+  <form method="post">{% csrf_token %}
+    <label for="id_code">Code</label>{{ form.code }}
+    {% for e in form.code.errors %}<div class="field-error">{{ e }}</div>{% endfor %}
+    <p><button class="btn big" type="submit">Sign in</button></p>
+  </form>
+  <p class="muted small">Lost your phone? Type one of your backup codes instead (like <code>a1b2-c3d4</code>). No backup codes? Ask Sukrit to reset your two-step login.</p>
+  <form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}<button class="btn secondary" type="submit">Cancel</button></form>
+</div>
+{% endblock %}

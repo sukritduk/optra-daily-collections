@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}{{ entry }}{% endblock %}
+{% block content %}
+<h1>{{ entry.clinic.name }} · {{ entry.date|date:"l, j F Y" }}</h1>
+<p class="muted">Submitted by {{ entry.submitted_by }} on {{ entry.submitted_at|date:"j M Y, g:i A" }}
+  {% if entry.is_late %}<span class="pill warn">late</span>{% endif %}
+  {% if entry.has_duplicate_file %}<span class="pill bad">same file used before</span>{% endif %}
+  {% if entry.checked_at %}<span class="pill ok">checked by {{ entry.checked_by }}</span>{% endif %}
+</p>
+<div class="grid">
+  <div class="card">
+    <h2 style="margin-top:0">Collections</h2>
+    <table>
+      {% for m, fmt in payments %}<tr><td>{{ m.name }}</td><td class="num">{{ fmt }}</td></tr>{% endfor %}
+      <tr class="total"><td>Total</td><td class="num">{{ total_fmt }}</td></tr>
+    </table>
+    {% if entry.note %}<h2>Note</h2><p style="white-space:pre-wrap">{{ entry.note }}</p>{% endif %}
+  </div>
+  {% if sessions %}
+  <div class="card table-wrap">
+    <h2 style="margin-top:0">Sessions</h2>
+    <table>
+      <tr><th>Therapist</th><th class="num">30m</th><th class="num">60m</th><th class="num">Home</th><th class="num">Group</th><th>Status</th></tr>
+      {% for r in sessions %}
+      <tr><td>{{ r.therapist.name }}</td><td class="num">{{ r.s30 }}</td><td class="num">{{ r.s60 }}</td><td class="num">{{ r.home }}</td><td class="num">{{ r.group }}</td>
+        <td>{% if r.status == "present" %}{{ r.get_status_display }}{% else %}<span class="pill warn">{{ r.get_status_display }}</span>{% endif %}</td></tr>
+      {% endfor %}
+    </table>
+  </div>
+  {% endif %}
+</div>
+<div class="card">
+  <h2 style="margin-top:0">Attachments</h2>
+  <div class="thumbs">
+    {% for a in attachments %}
+    <figure>
+      {% if not a.file %}<div class="muted" style="padding:20px">Moved to archive</div>
+      {% elif a.is_image %}<a href="{% url 'records:attachment_file' a.id %}" target="_blank" rel="noopener"><img src="{% url 'records:attachment_file' a.id %}" alt="{{ a.type.name }}" loading="lazy"></a>
+      {% else %}<a href="{% url 'records:attachment_file' a.id %}" target="_blank" rel="noopener" style="display:block;padding:20px">Open PDF</a>{% endif %}
+      <figcaption><strong>{{ a.type.name }}</strong><br><span class="muted">{{ a.original_name }}</span>
+        {% if a.duplicate_of %}<br><span class="pill bad">Same file as {{ a.duplicate_of.entry.clinic.name }}, {{ a.duplicate_of.entry.date|date:"j M" }}</span>{% endif %}
+      </figcaption>
+    </figure>
+    {% endfor %}
+  </div>
+</div>
+<p><a href="{% url 'records:entry_list' %}">&larr; Past entries</a></p>
+{% endblock %}

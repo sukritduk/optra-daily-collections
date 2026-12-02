@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}New entry{% endblock %}
+{% block content %}
+<div class="card narrow">
+  <h1>New daily entry</h1>
+  <form method="get">
+    <label for="clinic">Clinic</label>
+    <select id="clinic" name="clinic" required>
+      {% for c in clinics %}<option value="{{ c.id }}">{{ c.name }}</option>{% endfor %}
+    </select>
+    <label for="date">Date</label>
+    <input type="date" id="date" name="date" value="{{ today|date:'Y-m-d' }}" max="{{ today|date:'Y-m-d' }}" {% if earliest %}min="{{ earliest|date:'Y-m-d' }}"{% endif %} required>
+    {% if earliest %}<p class="muted small">You can enter today or up to 4 days back (from {{ earliest|date:"j M" }}). Older days need an admin.</p>{% endif %}
+    <p><button class="btn big" type="submit">Start</button></p>
+  </form>
+</div>
+{% endblock %}

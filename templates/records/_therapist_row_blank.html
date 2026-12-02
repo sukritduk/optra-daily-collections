@@ -1,0 +1,15 @@
+<div class="therapist" data-tid="{{ t.id }}" data-name="{{ t.name }}">
+  <div class="name">{{ t.name }}<input type="hidden" name="extra_therapist" value="{{ t.id }}"><button type="button" class="btn secondary small remove-row">Remove</button></div>
+  <div class="counts">
+    <div><label>30 min (max {{ caps.s30 }})</label><input type="number" inputmode="numeric" min="0" step="1" max="{{ caps.s30 }}" name="s30_{{ t.id }}" class="count"></div>
+    <div><label>60 min (max {{ caps.s60 }})</label><input type="number" inputmode="numeric" min="0" step="1" max="{{ caps.s60 }}" name="s60_{{ t.id }}" class="count"></div>
+    <div><label>Home visit{% if caps.home is not None %} (max {{ caps.home }}){% endif %}</label><input type="number" inputmode="numeric" min="0" step="1" {% if caps.home is not None %}max="{{ caps.home }}"{% endif %} name="home_{{ t.id }}" class="count"></div>
+    <div><label>Group (max {{ caps.group }})</label><input type="number" inputmode="numeric" min="0" step="1" max="{{ caps.group }}" name="group_{{ t.id }}" class="count"></div>
+  </div>
+  <div class="status-line" hidden>
+    Day status: <select name="status_{{ t.id }}" class="status">
+      <option value="">Choose…</option>
+      {% for v, label in zero_statuses %}<option value="{{ v }}">{{ label }}</option>{% endfor %}
+    </select>
+  </div>
+</div>

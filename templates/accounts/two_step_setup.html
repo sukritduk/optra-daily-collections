@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Set up two-step sign-in{% endblock %}
+{% block content %}
+<div class="card narrow">
+  <h1>Set up two-step sign-in</h1>
+  <ol>
+    <li>Install <strong>Google Authenticator</strong> or <strong>Microsoft Authenticator</strong> on your phone.</li>
+    <li>In the app, tap <strong>+</strong> and scan this code.</li>
+  </ol>
+  <div class="qr">{{ qr_svg|safe }}</div>
+  <p class="muted small">Can't scan? Choose "enter a setup key" and type: <code>{{ secret }}</code></p>
+  <ol start="3"><li>Type the 6-digit code the app now shows.</li></ol>
+  <form method="post">{% csrf_token %}
+    <label for="id_code">Code</label>{{ form.code }}
+    {% for e in form.code.errors %}<div class="field-error">{{ e }}</div>{% endfor %}
+    <p><button class="btn big" type="submit">Confirm</button></p>
+  </form>
+</div>
+{% endblock %}

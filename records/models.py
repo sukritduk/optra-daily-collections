@@ -1,0 +1,232 @@
+import uuid
+
+from django.conf import settings
+from django.db import models
+from django.utils import timezone
+
+
+class Clinic(models.Model):
+    name = models.CharField(max_length=120, unique=True)
+    has_roster = models.BooleanField(
+        default=True, help_text="Show therapist session rows on the daily entry form."
+    )
+    cap_30 = models.PositiveSmallIntegerField("Daily cap, 30 min", default=16)
+    cap_60 = models.PositiveSmallIntegerField("Daily cap, 60 min", default=8)
+    cap_home = models.PositiveSmallIntegerField(
+        "Daily cap, home visit", null=True, blank=True, help_text="Leave blank for no cap."
+    )
+    cap_group = models.PositiveSmallIntegerField("Daily cap, group", default=4)
+    active = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ["name"]
+
+    def __str__(self):
+        return self.name
+
+    def active_methods(self):
+        return self.payment_methods.filter(active=True)
+
+    def active_attachment_types(self):
+        return self.attachment_types.filter(active=True)
+
+    def roster_on(self, day):
+        return Therapist.objects.active_on(day).filter(clinics=self)
+
+
+class PaymentMethod(models.Model):
+    class Kind(models.TextChoices):
+        CASH = "cash", "Cash"
+        UPI = "upi", "UPI"
+        CARD = "card", "Card / PoS"
+        OTHER = "other", "Other"
+
+    clinic = models.ForeignKey(Clinic, on_delete=models.CASCADE, related_name="payment_methods")
+    name = models.CharField(max_length=80, help_text="e.g. UPI (BharatPe)")
+    kind = models.CharField(max_length=10, choices=Kind.choices)
+    order = models.PositiveSmallIntegerField(default=0)
+    active = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ["clinic", "order", "id"]
+        unique_together = [("clinic", "name")]
+
+    def __str__(self):
+        return f"{self.clinic.name}: {self.name}"
+
+
+class AttachmentType(models.Model):
+    clinic = models.ForeignKey(Clinic, on_delete=models.CASCADE, related_name="attachment_types")
+    name = models.CharField(max_length=120, help_text="e.g. BharatPe UPI day-total screenshot")
+    required = models.BooleanField(default=True)
+    order = models.PositiveSmallIntegerField(default=0)
+    active = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ["clinic", "order", "id"]
+        unique_together = [("clinic", "name")]
+
+    def __str__(self):
+        return f"{self.clinic.name}: {self.name}"
+
+
+class TherapistQuerySet(models.QuerySet):
+    def active_on(self, day):
+        return self.filter(active_from__lte=day).filter(
+            models.Q(active_to__isnull=True) | models.Q(active_to__gte=day)
+        )
+
+
+class Therapist(models.Model):
+    name = models.CharField(max_length=120)
+    clinics = models.ManyToManyField(Clinic, related_name="therapists")
+    active_from = models.DateField(default=timezone.localdate)
+    active_to = models.DateField(
+        null=True, blank=True, help_text="Set this to remove the therapist from the form. Past records stay."
+    )
+
+    objects = TherapistQuerySet.as_manager()
+
+    class Meta:
+        ordering = ["name"]
+
+    def __str__(self):
+        return self.name
+
+    @property
+    def is_current(self):
+        today = timezone.localdate()
+        return self.active_from <= today and (self.active_to is None or self.active_to >= today)
+
+
+class DailyEntry(models.Model):
+    clinic = models.ForeignKey(Clinic, on_delete=models.PROTECT, related_name="entries")
+    date = models.DateField(db_index=True)
+    note = models.TextField(blank=True)
+    submitted_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="entries_submitted"
+    )
+    submitted_at = models.DateTimeField(default=timezone.now)
+    is_late = models.BooleanField(default=False, help_text="Submitted after the day it covers.")
+    has_duplicate_file = models.BooleanField(default=False)
+    updated_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    updated_at = models.DateTimeField(null=True, blank=True)
+    checked_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    checked_at = models.DateTimeField(null=True, blank=True)
+    checked_note = models.CharField(max_length=300, blank=True)
+
+    class Meta:
+        ordering = ["-date", "clinic__name"]
+        constraints = [
+            models.UniqueConstraint(fields=["clinic", "date"], name="one_entry_per_clinic_per_day")
+        ]
+        verbose_name_plural = "daily entries"
+
+    def __str__(self):
+        return f"{self.clinic.name} {self.date:%d %b %Y}"
+
+    @property
+    def total_paise(self):
+        return sum(p.amount_paise for p in self.payments.all())
+
+    @property
+    def total_sessions(self):
+        return sum(r.total for r in self.sessions.all())
+
+    def snapshot(self):
+        """Plain dict of everything in the entry, for the audit log."""
+        return {
+            "clinic": self.clinic.name,
+            "date": self.date.isoformat(),
+            "note": self.note,
+            "payments": {p.method.name: p.amount_paise for p in self.payments.select_related("method")},
+            "sessions": {
+                r.therapist.name: {
+                    "30": r.s30, "60": r.s60, "home": r.home, "group": r.group, "status": r.status,
+                }
+                for r in self.sessions.select_related("therapist")
+            },
+            "attachments": [
+                {"type": a.type.name, "file": a.original_name, "sha256": a.sha256}
+                for a in self.attachments.select_related("type")
+            ],
+        }
+
+
+class EntryPayment(models.Model):
+    entry = models.ForeignKey(DailyEntry, on_delete=models.CASCADE, related_name="payments")
+    method = models.ForeignKey(PaymentMethod, on_delete=models.PROTECT)
+    amount_paise = models.BigIntegerField(default=0)
+
+    class Meta:
+        unique_together = [("entry", "method")]
+        ordering = ["method__order", "method_id"]
+
+    @property
+    def rupees(self):
+        return self.amount_paise / 100
+
+
+class DayStatus(models.TextChoices):
+    PRESENT = "present", "Present"
+    NO_PATIENTS = "no_patients", "Present, no patients"
+    LEAVE = "leave", "Leave"
+    WEEK_OFF = "week_off", "Week-off"
+    NCNS = "ncns", "NCNS (no call, no show)"
+
+
+ZERO_DAY_STATUSES = [DayStatus.NO_PATIENTS, DayStatus.LEAVE, DayStatus.WEEK_OFF, DayStatus.NCNS]
+
+
+class SessionRow(models.Model):
+    entry = models.ForeignKey(DailyEntry, on_delete=models.CASCADE, related_name="sessions")
+    therapist = models.ForeignKey(Therapist, on_delete=models.PROTECT, related_name="session_rows")
+    s30 = models.PositiveSmallIntegerField("30 min", default=0)
+    s60 = models.PositiveSmallIntegerField("60 min", default=0)
+    home = models.PositiveSmallIntegerField("Home visit", default=0)
+    group = models.PositiveSmallIntegerField("Group", default=0)
+    status = models.CharField(max_length=20, choices=DayStatus.choices, default=DayStatus.PRESENT)
+
+    class Meta:
+        unique_together = [("entry", "therapist")]
+        ordering = ["therapist__name"]
+
+    @property
+    def total(self):
+        return self.s30 + self.s60 + self.home + self.group
+
+
+def attachment_path(instance, filename):
+    ext = filename.rsplit(".", 1)[-1].lower() if "." in filename else "bin"
+    today = timezone.localdate()
+    return f"attachments/{today:%Y/%m}/{uuid.uuid4().hex}.{ext}"
+
+
+class Attachment(models.Model):
+    entry = models.ForeignKey(DailyEntry, on_delete=models.CASCADE, related_name="attachments")
+    type = models.ForeignKey(AttachmentType, on_delete=models.PROTECT)
+    file = models.FileField(upload_to=attachment_path, max_length=255, blank=True)
+    original_name = models.CharField(max_length=255)
+    content_type = models.CharField(max_length=100)
+    size = models.PositiveIntegerField(default=0)
+    sha256 = models.CharField(max_length=64, db_index=True, help_text="Fingerprint of the file as uploaded.")
+    uploaded_at = models.DateTimeField(default=timezone.now)
+    uploaded_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL)
+    duplicate_of = models.ForeignKey("self", null=True, blank=True, on_delete=models.SET_NULL)
+    archived_at = models.DateTimeField(null=True, blank=True, help_text="Copied to the Drive archive.")
+    archive_ref = models.CharField(max_length=200, blank=True)
+    removed_from_server_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["type__order", "id"]
+
+    def __str__(self):
+        return f"{self.type.name} ({self.original_name})"
+
+    @property
+    def is_image(self):
+        return self.content_type.startswith("image/")

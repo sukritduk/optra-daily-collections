@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Backup codes{% endblock %}
+{% block content %}
+<div class="card narrow">
+  <h1>Your backup codes</h1>
+  <p>If you lose your phone, each of these codes lets you sign in <strong>once</strong>. Print this page or write them down and keep them somewhere safe. You will not see them again.</p>
+  <ol class="codes">{% for c in codes %}<li>{{ c }}</li>{% endfor %}</ol>
+  <p class="no-print"><button class="btn secondary" onclick="window.print()">Print</button>
+  <a class="btn" href="{% url 'records:dashboard' %}">I have saved them</a></p>
+</div>
+{% endblock %}

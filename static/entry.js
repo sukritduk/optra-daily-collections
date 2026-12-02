@@ -1,0 +1,178 @@
+// Daily entry form: running total, session caps, zero-session pop-up,
+// required attachments, and the "same file uploaded before" warning.
+(function () {
+  "use strict";
+  var form = document.getElementById("entry-form");
+  if (!form) return;
+
+  // ---- running total -----------------------------------------------------
+  function parseAmount(v) {
+    v = (v || "").replace(/[,₹\s]/g, "");
+    var n = parseFloat(v);
+    return isFinite(n) && n >= 0 ? n : 0;
+  }
+  function inr(n) {
+    return "₹" + n.toLocaleString("en-IN", { maximumFractionDigits: 2 });
+  }
+  function updateTotal() {
+    var t = 0;
+    form.querySelectorAll("input.amount").forEach(function (i) { t += parseAmount(i.value); });
+    document.getElementById("total").textContent = inr(t);
+  }
+  form.addEventListener("input", function (e) {
+    if (e.target.classList.contains("amount")) updateTotal();
+    if (e.target.classList.contains("count")) refreshRow(e.target.closest(".therapist"));
+  });
+  updateTotal();
+
+  // ---- therapist rows ----------------------------------------------------
+  function rowTotal(row) {
+    var t = 0;
+    row.querySelectorAll("input.count").forEach(function (i) {
+      var n = parseInt(i.value, 10);
+      if (n > 0) t += n;
+    });
+    return t;
+  }
+  function refreshRow(row) {
+    if (!row) return;
+    var zero = rowTotal(row) === 0;
+    var line = row.querySelector(".status-line");
+    var sel = row.querySelector("select.status");
+    row.classList.toggle("zero", zero && !!sel.value);
+    line.hidden = !(zero && sel.value);
+    if (!zero) sel.value = "";
+  }
+  function bindRow(row) {
+    refreshRow(row);
+    var rm = row.querySelector(".remove-row");
+    if (rm) rm.addEventListener("click", function () { row.remove(); });
+  }
+  form.querySelectorAll(".therapist").forEach(bindRow);
+
+  var addBtn = document.getElementById("add-therapist-btn");
+  if (addBtn) {
+    addBtn.addEventListener("click", function () {
+      var pick = document.getElementById("add-therapist");
+      var id = pick.value;
+      if (!id) return;
+      if (form.querySelector('.therapist[data-tid="' + id + '"]')) return;
+      var tpl = document.getElementById("tpl-" + id);
+      var node = tpl.content.firstElementChild.cloneNode(true);
+      pick.parentNode.parentNode.parentNode.insertBefore(node, pick.parentNode.parentNode);
+      var none = document.getElementById("no-rows");
+      if (none) none.hidden = true;
+      bindRow(node);
+      pick.value = "";
+    });
+  }
+
+  // ---- zero-session pop-up -----------------------------------------------
+  var dlg = document.getElementById("zero-dialog");
+  function askZero(rows, done) {
+    if (!rows.length) return done(true);
+    var row = rows[0];
+    document.getElementById("zero-name").textContent = row.dataset.name;
+    dlg.querySelectorAll('input[name="zero_choice"]').forEach(function (r) { r.checked = false; });
+    document.getElementById("zero-error").hidden = true;
+    var ok = document.getElementById("zero-ok");
+    var back = document.getElementById("zero-back");
+    function cleanup() { ok.onclick = null; back.onclick = null; }
+    ok.onclick = function () {
+      var picked = dlg.querySelector('input[name="zero_choice"]:checked');
+      if (!picked) { document.getElementById("zero-error").hidden = false; return; }
+      row.querySelector("select.status").value = picked.value;
+      refreshRow(row);
+      cleanup();
+      dlg.close();
+      askZero(rows.slice(1), done);
+    };
+    back.onclick = function () {
+      cleanup();
+      dlg.close();
+      var first = row.querySelector("input.count");
+      if (first) first.focus();
+      done(false);
+    };
+    dlg.showModal();
+  }
+
+  // ---- attachments: fingerprint check ------------------------------------
+  var dupUrl = form.dataset.dupUrl;
+  async function sha256(file) {
+    var buf = await file.arrayBuffer();
+    var hash = await crypto.subtle.digest("SHA-256", buf);
+    return Array.from(new Uint8Array(hash)).map(function (b) { return b.toString(16).padStart(2, "0"); }).join("");
+  }
+  form.querySelectorAll("input.att").forEach(function (input) {
+    input.addEventListener("change", async function () {
+      var box = input.parentNode.querySelector(".dup");
+      box.innerHTML = "";
+      if (!window.crypto || !crypto.subtle) return;
+      for (var i = 0; i < input.files.length; i++) {
+        var f = input.files[i];
+        if (f.size > 10 * 1024 * 1024) {
+          box.insertAdjacentHTML("beforeend", '<div class="msg error"></div>');
+          box.lastChild.textContent = f.name + " is larger than 10 MB.";
+          continue;
+        }
+        try {
+          var h = await sha256(f);
+          var r = await fetch(dupUrl + "?sha256=" + h, { credentials: "same-origin" });
+          var j = await r.json();
+          if (j.duplicate) {
+            box.insertAdjacentHTML("beforeend", '<div class="msg warning"></div>');
+            box.lastChild.textContent = f.name + ": " + j.message;
+          }
+        } catch (e) { /* the server checks again on submit */ }
+      }
+    });
+  });
+
+  // ---- submit ------------------------------------------------------------
+  var confirmedZero = false;
+  form.addEventListener("submit", function (e) {
+    if (confirmedZero) return;
+    var problems = [];
+    form.querySelectorAll("input.amount").forEach(function (i) {
+      if (i.value.trim() === "") problems.push("Enter an amount for " + i.closest(".money-row").querySelector("label").textContent + " (0 if none).");
+    });
+    form.querySelectorAll("input.count").forEach(function (i) {
+      if (i.value === "") return;
+      var n = Number(i.value), max = i.max === "" ? Infinity : Number(i.max);
+      if (!Number.isInteger(n) || n < 0) problems.push(i.closest(".therapist").dataset.name + ": whole numbers only.");
+      else if (n > max) problems.push(i.closest(".therapist").dataset.name + ": " + i.labels[0].textContent + " is over the limit.");
+    });
+    form.querySelectorAll("input.att[data-required]").forEach(function (i) {
+      if (!i.files.length) problems.push("Attach the " + i.dataset.label + ".");
+    });
+    var box = document.getElementById("form-problems");
+    box.innerHTML = "";
+    if (problems.length) {
+      e.preventDefault();
+      var div = document.createElement("div");
+      div.className = "msg error";
+      var ul = document.createElement("ul");
+      ul.style.margin = "0";
+      problems.forEach(function (p) { var li = document.createElement("li"); li.textContent = p; ul.appendChild(li); });
+      div.appendChild(ul);
+      box.appendChild(div);
+      return;
+    }
+    var zeroRows = Array.prototype.filter.call(form.querySelectorAll(".therapist"), function (row) {
+      return rowTotal(row) === 0 && !row.querySelector("select.status").value;
+    });
+    if (zeroRows.length) {
+      e.preventDefault();
+      askZero(zeroRows, function (allAnswered) {
+        if (allAnswered) {
+          confirmedZero = true;
+          document.getElementById("submit-btn").disabled = true;
+          form.submit();
+        }
+      });
+      return;
+    }
+    document.getElementById("submit-btn").disabled = true;
+  });
+})();

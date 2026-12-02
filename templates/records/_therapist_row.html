@@ -1,0 +1,19 @@
+<div class="therapist" data-tid="{{ r.therapist.id }}" data-name="{{ r.therapist.name }}">
+  <div class="name">{{ r.therapist.name }}{% if r.is_extra %}<input type="hidden" name="extra_therapist" value="{{ r.therapist.id }}"><button type="button" class="btn secondary small remove-row">Remove</button>{% endif %}</div>
+  <div class="counts">
+    {% for c in r.cells %}
+    <div class="{% if c.error %}has-error{% endif %}">
+      <label for="{{ c.name }}">{{ c.label }}{% if c.cap is not None %} (max {{ c.cap }}){% endif %}</label>
+      <input type="number" inputmode="numeric" min="0" step="1" {% if c.cap is not None %}max="{{ c.cap }}"{% endif %} id="{{ c.name }}" name="{{ c.name }}" value="{{ c.value }}" class="count">
+      {% if c.error %}<div class="field-error">{{ c.error }}</div>{% endif %}
+    </div>
+    {% endfor %}
+  </div>
+  <div class="status-line {% if r.status_error %}has-error{% endif %}" hidden>
+    Day status: <select name="status_{{ r.therapist.id }}" class="status">
+      <option value="">Choose…</option>
+      {% for v, label in zero_statuses %}<option value="{{ v }}" {% if r.status == v %}selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+  </div>
+  {% if r.status_error %}<div class="field-error">{{ r.status_error }}</div>{% endif %}
+</div>

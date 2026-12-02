@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}My account{% endblock %}
+{% block content %}
+<h1>My account</h1>
+<div class="card">
+  <p><strong>{{ user }}</strong> ({{ user.username }}) · {{ user.get_role_display }}</p>
+  <p>Clinics: {% for c in user.allowed_clinics %}{{ c }}{% if not forloop.last %}, {% endif %}{% empty %}none yet{% endfor %}</p>
+  <p><a class="btn secondary" href="{% url 'accounts:password_change' %}">Change password</a></p>
+</div>
+<div class="card">
+  <h2>Backup codes</h2>
+  <p>You have <strong>{{ backup_left }}</strong> unused backup codes.</p>
+  <form method="post" action="{% url 'accounts:regenerate_backup_codes' %}">{% csrf_token %}
+    <button class="btn secondary" type="submit">Make new backup codes</button>
+    <span class="muted small">Your old codes will stop working.</span>
+  </form>
+</div>
+{% endblock %}

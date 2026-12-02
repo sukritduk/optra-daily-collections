@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Past entries{% endblock %}
+{% block content %}
+<h1>Past entries</h1>
+{% if any_range %}
+<form method="get" class="card inline-form no-print">
+  <div><label for="from">From</label><input type="date" id="from" name="from" value="{{ start|date:'Y-m-d' }}"></div>
+  <div><label for="to">To</label><input type="date" id="to" name="to" value="{{ end|date:'Y-m-d' }}"></div>
+  <div><label for="clinic">Clinic</label><select id="clinic" name="clinic"><option value="">All</option>
+    {% for c in clinics %}<option value="{{ c.id }}" {% if clinic_id == c.id|stringformat:"d" %}selected{% endif %}>{{ c.name }}</option>{% endfor %}</select></div>
+  <div style="flex:0 0 auto"><button class="btn" type="submit">Show</button></div>
+</form>
+{% else %}
+<p class="muted">Showing the last 30 days.</p>
+{% endif %}
+<div class="card table-wrap">
+  <table>
+    <tr><th>Date</th><th>Clinic</th><th class="num">Collected</th><th class="num">Sessions</th><th>By</th><th></th></tr>
+    {% for r in rows %}
+    <tr><td><a href="{% url 'records:entry_detail' r.entry.id %}">{{ r.entry.date|date:"D j M Y" }}</a></td><td>{{ r.entry.clinic.name }}</td>
+      <td class="num">{{ r.total_fmt }}</td><td class="num">{{ r.sessions }}</td><td>{{ r.entry.submitted_by }}</td>
+      <td>{% if r.entry.is_late %}<span class="pill warn">late</span>{% endif %}{% if r.entry.has_duplicate_file %} <span class="pill bad">same file</span>{% endif %}{% if r.entry.checked_at %} <span class="pill ok">checked</span>{% endif %}</td></tr>
+    {% empty %}
+    <tr><td colspan="6" class="muted">No entries in this period.</td></tr>
+    {% endfor %}
+  </table>
+</div>
+{% endblock %}

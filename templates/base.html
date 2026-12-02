@@ -1,0 +1,31 @@
+{% load static %}<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Optra Daily Collections{% endblock %}</title>
+<link rel="stylesheet" href="{% static 'app.css' %}">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="{% url 'records:dashboard' %}">Optra Daily Collections</a>
+  {% if user.is_authenticated and user.is_verified %}
+  <nav>
+    {% with p=request.resolver_match.url_name %}
+    <a href="{% url 'records:dashboard' %}" class="{% if p == 'dashboard' %}active{% endif %}">Dashboard</a>
+    <a href="{% url 'records:entry_start' %}" class="{% if p == 'entry_start' or p == 'entry_new' %}active{% endif %}">New entry</a>
+    <a href="{% url 'records:entry_list' %}" class="{% if p == 'entry_list' or p == 'entry_detail' %}active{% endif %}">Past entries</a>
+    {% if user.is_superadmin %}<a href="/settings/">Settings</a>{% endif %}
+    <a href="{% url 'accounts:account' %}" class="{% if p == 'account' %}active{% endif %}">{{ user }}</a>
+    {% endwith %}
+    <form method="post" action="{% url 'accounts:logout' %}" style="display:inline">{% csrf_token %}<button type="submit">Sign out</button></form>
+  </nav>
+  {% endif %}
+</header>
+<main>
+  {% for m in messages %}<div class="msg {{ m.tags }}">{{ m }}</div>{% endfor %}
+  {% block content %}{% endblock %}
+</main>
+{% block scripts %}{% endblock %}
+</body>
+</html>

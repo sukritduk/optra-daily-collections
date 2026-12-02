@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}{{ clinic.name }}, {{ day|date:"j M Y" }}{% endblock %}
+{% block content %}
+<h1>{{ clinic.name }} · {{ day|date:"l, j F Y" }}{% if is_late %} <span class="pill warn">late entry</span>{% endif %}</h1>
+{% if notice %}<div class="msg warning">{{ notice }}</div>{% endif %}
+{% for e in parsed.general_errors %}<div class="msg error">{{ e }}</div>{% endfor %}
+
+<form method="post" enctype="multipart/form-data" id="entry-form" novalidate
+      data-dup-url="{% url 'records:check_duplicate' %}">
+  {% csrf_token %}
+
+  <div class="card">
+    <h2 style="margin-top:0">Collections</h2>
+    {% for m in methods %}
+    <div class="money-row {% if m.error %}has-error{% endif %}">
+      <label for="{{ m.name }}">{{ m.method.name }}</label>
+      <div>
+        <div class="money-input"><span>₹</span><input type="text" inputmode="decimal" id="{{ m.name }}" name="{{ m.name }}" value="{{ m.value }}" placeholder="0" required autocomplete="off" class="amount"></div>
+        {% if m.error %}<div class="field-error">{{ m.error }}</div>{% endif %}
+      </div>
+    </div>
+    {% endfor %}
+    <div class="money-row"><strong>Total</strong><strong id="total" style="text-align:right">₹0</strong></div>
+  </div>
+
+  <div class="card" id="therapists">
+    <h2 style="margin-top:0">Sessions</h2>
+    {% if not rows and not clinic.has_roster %}<p class="muted" id="no-rows">This clinic records collections only. Add a physio row below if someone saw patients today.</p>{% endif %}
+    {% for r in rows %}{% include "records/_therapist_row.html" %}{% endfor %}
+    {% if addable_therapists %}
+    <div class="inline-form no-print" style="margin-top:10px">
+      <div><label for="add-therapist">Add a physio row</label>
+        <select id="add-therapist" name="add_therapist_id">
+          <option value="">Choose…</option>
+          {% for t in addable_therapists %}<option value="{{ t.id }}">{{ t.name }}</option>{% endfor %}
+        </select></div>
+      <div style="flex:0 0 auto"><button class="btn secondary" type="button" id="add-therapist-btn">Add row</button></div>
+    </div>
+    {% for t in addable_therapists %}
+    <template id="tpl-{{ t.id }}">{% include "records/_therapist_row_blank.html" %}</template>
+    {% endfor %}
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <h2 style="margin-top:0">Attachments</h2>
+    <p class="muted small">Every item marked * must be attached. Photos or screenshots (JPG, PNG, HEIC) or PDF, up to 10 MB each.</p>
+    {% for a in attachments %}
+    <div class="attach {% if a.error %}has-error{% endif %}">
+      <label for="{{ a.name }}">{{ a.type.name }}{% if a.type.required %} *{% endif %}</label>
+      <input type="file" id="{{ a.name }}" name="{{ a.name }}" accept="image/*,.heic,.heif,application/pdf" multiple {% if a.type.required %}data-required="1"{% endif %} data-label="{{ a.type.name }}" class="att">
+      <div class="dup"></div>
+      {% if a.error %}<div class="field-error">{{ a.error }}</div>{% endif %}
+    </div>
+    {% endfor %}
+  </div>
+
+  <div class="card">
+    <label for="note" style="margin-top:0">Note (optional)</label>
+    <textarea id="note" name="note" maxlength="2000" placeholder="Anything Sukrit should know about today">{{ note }}</textarea>
+  </div>
+
+  <div id="form-problems"></div>
+  <button class="btn big" type="submit" id="submit-btn">Submit {{ clinic.name }}, {{ day|date:"j M" }}</button>
+  <p class="muted small">After submitting you cannot change this entry. An admin can correct it if needed.</p>
+</form>
+
+<dialog id="zero-dialog">
+  <h2 style="margin-top:0">Are you sure?</h2>
+  <p><strong id="zero-name"></strong> has no sessions entered. What was their day?</p>
+  <div class="choices">
+    {% for v, label in zero_statuses %}<label><input type="radio" name="zero_choice" value="{{ v }}"> {{ label }}</label>{% endfor %}
+  </div>
+  <div class="field-error" id="zero-error" hidden>Please choose one.</div>
+  <div class="actions">
+    <button class="btn secondary" type="button" id="zero-back">Go back and enter sessions</button>
+    <button class="btn" type="button" id="zero-ok">OK</button>
+  </div>
+</dialog>
+{% endblock %}
+{% block scripts %}{% load static %}<script src="{% static 'entry.js' %}"></script>{% endblock %}
