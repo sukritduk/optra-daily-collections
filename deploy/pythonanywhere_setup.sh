@@ -1,6 +1,7 @@
 #!/bin/bash
-# One-time setup on a PythonAnywhere account. Run from a Bash console:
-#   bash ~/pythonanywhere_setup.sh
+# Setup or update on a PythonAnywhere account. Upload the GitHub ZIP of the code to your home
+# folder, then in a Bash console:
+#   cd ~ && unzip -oq optra-daily-collections-*.zip && bash optra-daily-collections-*/deploy/pythonanywhere_setup.sh
 # Safe to run again: it keeps an existing .env, database and photos.
 set -euo pipefail
 USER_NAME="$(whoami)"
@@ -9,8 +10,9 @@ VENV="$HOME/.virtualenvs/optra"
 PY="$(ls /usr/bin/python3.1[0-9] 2>/dev/null | sort -V | tail -1)"
 echo "Using $PY"
 
+SRC="$(cd "$(dirname "$0")/.." && pwd)"
 mkdir -p "$APP" "$HOME/optra-media"
-tar xzf "$HOME/app.tar.gz" -C "$APP"
+if [ "$SRC" != "$APP" ]; then cp -r "$SRC/." "$APP/"; fi
 
 if [ ! -d "$VENV" ]; then "$PY" -m venv "$VENV"; fi
 "$VENV/bin/pip" install -q --upgrade pip
