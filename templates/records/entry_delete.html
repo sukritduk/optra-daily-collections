@@ -6,7 +6,7 @@
   <p>Total {{ total_fmt }}, submitted by {{ entry.submitted_by }}. The entry and its photos will be removed. A full copy of the numbers is kept in the audit log.</p>
   <form method="post">{% csrf_token %}
     <label style="font-weight:400"><input type="checkbox" name="confirm" value="yes" required> Yes, delete this entry</label>
-    <p><button class="btn" style="background:var(--danger);border-color:var(--danger)" type="submit">Delete</button>
+    <p><button class="btn danger" type="submit">Delete</button>
     <a class="btn secondary" href="{% url 'records:entry_detail' entry.id %}">Cancel</a></p>
   </form>
 </div>

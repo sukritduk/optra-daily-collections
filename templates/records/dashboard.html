@@ -2,7 +2,7 @@
 {% load money %}
 {% block title %}Dashboard{% endblock %}
 {% block content %}
-<div class="inline-form" style="justify-content:space-between;align-items:center">
+<div class="page-head">
   <h1>{{ start|date:"F Y" }}{% if start.month == today.month and start.year == today.year %}, up to today{% endif %}</h1>
   {% if can_browse_months %}
   <div class="no-print" style="flex:0 0 auto">
@@ -13,25 +13,25 @@
 </div>
 
 {% if summaries|length > 1 %}
-<div class="card"><div class="muted">All clinics, {{ start|date:"j M" }} to {{ end|date:"j M Y" }}</div><div class="big-number">{{ grand_fmt }}</div></div>
+<div class="card kpi"><div class="muted">All clinics, {{ start|date:"j M" }} to {{ end|date:"j M Y" }}</div><div class="big-number">{{ grand_fmt }}</div></div>
 {% endif %}
 
 {% for s in summaries %}
 <div class="card">
-  <h2 style="margin-top:0">{{ s.clinic.name }}</h2>
+  <div class="clinic-head"><h2>{{ s.clinic.name }}</h2>{% if s.missing_count %}<span class="pill bad">{{ s.missing_count }} missing</span>{% else %}<span class="pill ok">Up to date</span>{% endif %}</div>
   <div class="days" aria-label="Recent days">
     {% for d in s.recent %}
-      {% if d.entry_id %}<a class="done" href="{% url 'records:entry_detail' d.entry_id %}">{{ d.date|date:"D j M" }} ✓</a>
-      {% else %}<a class="missing" href="{% url 'records:entry_new' s.clinic.id d.date|date:'Y-m-d' %}">{{ d.date|date:"D j M" }}: add</a>{% endif %}
+      {% if d.entry_id %}<a class="done" href="{% url 'records:entry_detail' d.entry_id %}"><span class="dw">{{ d.date|date:"D" }}</span><span class="dn">{{ d.date|date:"j" }}</span><span class="ds">✓ Done</span></a>
+      {% else %}<a class="missing" href="{% url 'records:entry_new' s.clinic.id d.date|date:'Y-m-d' %}"><span class="dw">{{ d.date|date:"D" }}</span><span class="dn">{{ d.date|date:"j" }}</span><span class="ds">+ Add</span></a>{% endif %}
     {% endfor %}
   </div>
   <div class="grid" style="margin-top:14px">
-    <div>
-      <div class="muted">Collected ({{ s.entry_count }} day{{ s.entry_count|pluralize }})</div>
+    <div class="collected">
+      <div class="label">Collected · {{ s.entry_count }} day{{ s.entry_count|pluralize }}</div>
       <div class="big-number">{{ s.total_fmt }}</div>
-      <table>
-        {% for m, v, fmt in s.by_method %}<tr><td>{{ m.name }}</td><td class="num">{{ fmt }}</td></tr>{% endfor %}
-      </table>
+      <ul class="methods">
+        {% for m, v, fmt in s.by_method %}<li><span><i class="dot"></i>{{ m.name }}</span><span>{{ fmt }}</span></li>{% endfor %}
+      </ul>
     </div>
     {% if s.therapists %}
     <div class="table-wrap">

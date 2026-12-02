@@ -109,6 +109,13 @@
     input.addEventListener("change", async function () {
       var box = input.parentNode.querySelector(".dup");
       box.innerHTML = "";
+      var up = input.parentNode.querySelector(".upload");
+      if (up) {
+        var names = Array.prototype.map.call(input.files, function (f) { return f.name; });
+        up.classList.toggle("has-files", names.length > 0);
+        up.querySelector(".t1").textContent = names.length ? names.length + (names.length > 1 ? " files added" : " file added") : "Take photo or choose file";
+        up.querySelector(".upload-names").textContent = names.length ? names.join(", ") + " · tap to change" : "Nothing added yet";
+      }
       if (!window.crypto || !crypto.subtle) return;
       for (var i = 0; i < input.files.length; i++) {
         var f = input.files[i];

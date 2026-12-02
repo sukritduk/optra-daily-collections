@@ -61,7 +61,7 @@
   {% endif %}
   {% if can.edit_entries %}
   <p style="margin-top:14px"><a class="btn secondary" href="{% url 'records:entry_edit' entry.id %}">Edit entry</a>
-    <a class="btn secondary" style="color:var(--danger);border-color:var(--danger)" href="{% url 'records:entry_delete' entry.id %}">Delete entry</a></p>
+    <a class="btn secondary danger-outline" href="{% url 'records:entry_delete' entry.id %}">Delete entry</a></p>
   {% endif %}
 </div>
 {% endif %}

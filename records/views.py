@@ -131,6 +131,7 @@ def dashboard(request):
     summaries = [month_summary(c, start, end) for c in clinics]
     for s in summaries:
         s["recent"] = recent_status(request.user, s["clinic"])
+        s["missing_count"] = sum(1 for d in s["recent"] if not d.get("entry_id"))
     grand = sum(s["total"] for s in summaries)
     prev_month = (start - timedelta(days=1)).replace(day=1)
     return render(request, "records/dashboard.html", {

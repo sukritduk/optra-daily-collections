@@ -1,12 +1,12 @@
 <div class="therapist" data-tid="{{ t.id }}" data-name="{{ t.name }}">
   <div class="name">{{ t.name }}<input type="hidden" name="extra_therapist" value="{{ t.id }}"><button type="button" class="btn secondary small remove-row">Remove</button></div>
   <div class="counts">
-    <div><label>30 min (max {{ caps.s30 }})</label><input type="number" inputmode="numeric" min="0" step="1" max="{{ caps.s30 }}" name="s30_{{ t.id }}" class="count"></div>
-    <div><label>60 min (max {{ caps.s60 }})</label><input type="number" inputmode="numeric" min="0" step="1" max="{{ caps.s60 }}" name="s60_{{ t.id }}" class="count"></div>
-    <div><label>Home visit{% if caps.home is not None %} (max {{ caps.home }}){% endif %}</label><input type="number" inputmode="numeric" min="0" step="1" {% if caps.home is not None %}max="{{ caps.home }}"{% endif %} name="home_{{ t.id }}" class="count"></div>
-    <div><label>Group (max {{ caps.group }})</label><input type="number" inputmode="numeric" min="0" step="1" max="{{ caps.group }}" name="group_{{ t.id }}" class="count"></div>
+    <div><label>30 min <span class="cap">(max {{ caps.s30 }})</span></label><input type="number" inputmode="numeric" min="0" step="1" max="{{ caps.s30 }}" name="s30_{{ t.id }}" class="count"></div>
+    <div><label>60 min <span class="cap">(max {{ caps.s60 }})</span></label><input type="number" inputmode="numeric" min="0" step="1" max="{{ caps.s60 }}" name="s60_{{ t.id }}" class="count"></div>
+    <div><label>Home visit{% if caps.home is not None %} <span class="cap">(max {{ caps.home }})</span>{% endif %}</label><input type="number" inputmode="numeric" min="0" step="1" {% if caps.home is not None %}max="{{ caps.home }}"{% endif %} name="home_{{ t.id }}" class="count"></div>
+    <div><label>Group <span class="cap">(max {{ caps.group }})</span></label><input type="number" inputmode="numeric" min="0" step="1" max="{{ caps.group }}" name="group_{{ t.id }}" class="count"></div>
   </div>
-  <label class="small" style="font-weight:400;margin-top:8px"><input type="checkbox" name="half_{{ t.id }}" class="half" > Half-day leave</label>
+  <label class="half-label"><input type="checkbox" name="half_{{ t.id }}" class="half" > Half-day leave</label>
   <div class="status-line" hidden>
     Day status: <select name="status_{{ t.id }}" class="status">
       <option value="">Choose…</option>
