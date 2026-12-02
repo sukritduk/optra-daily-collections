@@ -13,8 +13,13 @@
   <nav>
     {% with p=request.resolver_match.url_name %}
     <a href="{% url 'records:dashboard' %}" class="{% if p == 'dashboard' %}active{% endif %}">Dashboard</a>
-    <a href="{% url 'records:entry_start' %}" class="{% if p == 'entry_start' or p == 'entry_new' %}active{% endif %}">New entry</a>
+    {% if can.submit_entry %}<a href="{% url 'records:entry_start' %}" class="{% if p == 'entry_start' or p == 'entry_new' %}active{% endif %}">New entry</a>{% endif %}
     <a href="{% url 'records:entry_list' %}" class="{% if p == 'entry_list' or p == 'entry_detail' %}active{% endif %}">Past entries</a>
+    {% if can.mark_checked %}<a href="{% url 'records:unchecked' %}" class="{% if p == 'unchecked' %}active{% endif %}">To check</a>{% endif %}
+    {% if can.reports %}<a href="{% url 'records:report_therapists' %}" class="{% if p == 'report_therapists' or p == 'report_leave' %}active{% endif %}">Reports</a>{% endif %}
+    {% if can.export %}<a href="{% url 'records:export' %}" class="{% if p == 'export' %}active{% endif %}">Download</a>{% endif %}
+    {% if can.manage_therapists %}<a href="{% url 'records:therapists' %}" class="{% if p == 'therapists' %}active{% endif %}">Therapists</a>{% endif %}
+    {% if can.manage_users %}<a href="{% url 'accounts:users' %}" class="{% if p == 'users' or p == 'user_edit' or p == 'user_new' %}active{% endif %}">People</a>{% endif %}
     {% if user.is_superadmin %}<a href="/settings/">Settings</a>{% endif %}
     <a href="{% url 'accounts:account' %}" class="{% if p == 'account' %}active{% endif %}">{{ user }}</a>
     {% endwith %}

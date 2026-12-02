@@ -145,7 +145,8 @@
       else if (n > max) problems.push(i.closest(".therapist").dataset.name + ": " + i.labels[0].textContent + " is over the limit.");
     });
     form.querySelectorAll("input.att[data-required]").forEach(function (i) {
-      if (!i.files.length) problems.push("Attach the " + i.dataset.label + ".");
+      var kept = Array.prototype.some.call(i.parentNode.querySelectorAll("input.remove-att"), function (c) { return !c.checked; });
+      if (!i.files.length && !kept) problems.push("Attach the " + i.dataset.label + ".");
     });
     var box = document.getElementById("form-problems");
     box.innerHTML = "";

@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import views
+from . import manage_views, views
 
 app_name = "records"
 
@@ -12,4 +12,12 @@ urlpatterns = [
     path("entries/<int:pk>/", views.entry_detail, name="entry_detail"),
     path("files/<int:pk>/", views.attachment_file, name="attachment_file"),
     path("api/check-duplicate/", views.check_duplicate, name="check_duplicate"),
+    path("entries/<int:pk>/edit/", manage_views.entry_edit, name="entry_edit"),
+    path("entries/<int:pk>/delete/", manage_views.entry_delete, name="entry_delete"),
+    path("entries/<int:pk>/check/", manage_views.entry_check, name="entry_check"),
+    path("entries/unchecked/", manage_views.unchecked, name="unchecked"),
+    path("therapists/", manage_views.therapist_list, name="therapists"),
+    path("reports/therapists/", manage_views.therapist_report, name="report_therapists"),
+    path("reports/leave/", manage_views.leave_report, name="report_leave"),
+    path("export/", manage_views.export, name="export"),
 ]

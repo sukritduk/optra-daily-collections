@@ -44,5 +44,26 @@
     {% endfor %}
   </div>
 </div>
+{% if can.mark_checked or can.edit_entries %}
+<div class="card no-print">
+  <h2 style="margin-top:0">Admin</h2>
+  {% if entry.updated_at %}<p class="muted small">Last changed by {{ entry.updated_by }} on {{ entry.updated_at|date:"j M Y, g:i A" }}.</p>{% endif %}
+  {% if can.mark_checked %}
+    {% if entry.checked_at %}
+      <p>Checked by <strong>{{ entry.checked_by }}</strong> on {{ entry.checked_at|date:"j M Y, g:i A" }}{% if entry.checked_note %}: “{{ entry.checked_note }}”{% endif %}</p>
+      <form method="post" action="{% url 'records:entry_check' entry.id %}">{% csrf_token %}<input type="hidden" name="undo" value="1"><button class="btn secondary" type="submit">Remove checked mark</button></form>
+    {% else %}
+      <form method="post" action="{% url 'records:entry_check' entry.id %}" class="inline-form">{% csrf_token %}
+        <div><label for="check-note">I compared the amounts with the images (note optional)</label><input type="text" id="check-note" name="note" maxlength="300"></div>
+        <div style="flex:0 0 auto"><button class="btn" type="submit">Mark as checked</button></div>
+      </form>
+    {% endif %}
+  {% endif %}
+  {% if can.edit_entries %}
+  <p style="margin-top:14px"><a class="btn secondary" href="{% url 'records:entry_edit' entry.id %}">Edit entry</a>
+    <a class="btn secondary" style="color:var(--danger);border-color:var(--danger)" href="{% url 'records:entry_delete' entry.id %}">Delete entry</a></p>
+  {% endif %}
+</div>
+{% endif %}
 <p><a href="{% url 'records:entry_list' %}">&larr; Past entries</a></p>
 {% endblock %}

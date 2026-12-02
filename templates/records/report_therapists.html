@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Therapist report{% endblock %}
+{% block content %}
+<h1>Therapist sessions, {{ start|date:"j M" }} to {{ end|date:"j M Y" }}</h1>
+{% include "records/_report_tabs.html" with tab="therapists" %}
+{% include "records/_range_form.html" %}
+<div class="card table-wrap">
+  <table>
+    <tr><th>Therapist</th><th class="num">30 min</th><th class="num">60 min</th><th class="num">Home</th><th class="num">Group</th><th class="num">Total</th><th class="num">Days worked</th><th class="num">Leave</th><th class="num">Week-off</th><th class="num">NCNS</th></tr>
+    {% for t, d in data.items %}
+    <tr><td>{{ t.name }}{% if not t.is_current %} <span class="pill">inactive</span>{% endif %}</td><td class="num">{{ d.s30 }}</td><td class="num">{{ d.s60 }}</td><td class="num">{{ d.home }}</td><td class="num">{{ d.group }}</td><td class="num"><strong>{{ d.total }}</strong></td><td class="num">{{ d.days }}</td><td class="num">{{ d.leave }}</td><td class="num">{{ d.week_off }}</td><td class="num">{{ d.ncns }}</td></tr>
+    {% empty %}<tr><td colspan="10" class="muted">No sessions in this period.</td></tr>{% endfor %}
+    {% if data %}<tr class="total"><td>Total</td><td class="num">{{ totals.s30 }}</td><td class="num">{{ totals.s60 }}</td><td class="num">{{ totals.home }}</td><td class="num">{{ totals.group }}</td><td class="num">{{ totals.total }}</td><td colspan="4"></td></tr>{% endif %}
+  </table>
+</div>
+{% endblock %}

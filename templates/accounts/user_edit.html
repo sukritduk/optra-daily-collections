@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}{% if target %}{{ target }}{% else %}Add a person{% endif %}{% endblock %}
+{% block content %}
+<div class="card" style="max-width:640px;margin:0 auto">
+  <h1>{% if target %}{{ target }}{% else %}Add a person{% endif %}</h1>
+  <form method="post">{% csrf_token %}
+    {% if not target %}
+    <div class="{% if errors.username %}has-error{% endif %}"><label for="username">Username (for signing in)</label>
+      <input type="text" id="username" name="username" value="{{ post.username }}" autocomplete="off" required>
+      {% if errors.username %}<div class="field-error">{{ errors.username }}</div>{% endif %}</div>
+    {% else %}<p class="muted">Username: {{ target.username }}</p>{% endif %}
+    <div class="grid" style="gap:10px"><div><label for="fn">First name</label><input type="text" id="fn" name="first_name" value="{% if post.first_name %}{{ post.first_name }}{% else %}{{ target.first_name }}{% endif %}"></div>
+    <div><label for="ln">Last name</label><input type="text" id="ln" name="last_name" value="{% if post.last_name %}{{ post.last_name }}{% else %}{{ target.last_name }}{% endif %}"></div></div>
+    <label for="role">Role</label>
+    <select id="role" name="role">{% for v, l in roles %}<option value="{{ v }}" {% if target.role == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+    <div class="{% if errors.clinics %}has-error{% endif %}"><label>Clinics</label>
+      {% for c in clinics %}<label style="font-weight:400"><input type="checkbox" name="clinics" value="{{ c.id }}" {% if c.id in target_clinic_ids %}checked{% endif %}> {{ c.name }}</label>{% endfor %}
+      {% if errors.clinics %}<div class="field-error">{{ errors.clinics }}</div>{% endif %}</div>
+    {% if target %}<label style="font-weight:400"><input type="checkbox" name="is_active" {% if target.is_active %}checked{% endif %}> Can sign in (untick to deactivate; their name stays on past entries)</label>{% endif %}
+    {% if feature_rows %}
+    <h2>Features</h2>
+    <p class="muted small">"Role default" follows the role chosen above.</p>
+    <table>
+      {% for f in feature_rows %}
+      <tr><td>{{ f.label }}</td><td>
+        <select name="feat_{{ f.key }}" aria-label="{{ f.label }}">
+          <option value="default" {% if f.value == "default" %}selected{% endif %}>Role default ({% if f.default %}yes{% else %}no{% endif %})</option>
+          <option value="on" {% if f.value == "on" %}selected{% endif %}>Yes</option>
+          <option value="off" {% if f.value == "off" %}selected{% endif %}>No</option>
+        </select></td></tr>
+      {% endfor %}
+    </table>
+    {% endif %}
+    <p><button class="btn" type="submit">{% if target %}Save{% else %}Create login{% endif %}</button> <a href="{% url 'accounts:users' %}">Cancel</a></p>
+  </form>
+</div>
+{% endblock %}

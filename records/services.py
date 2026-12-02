@@ -174,7 +174,10 @@ def parse_entry(post, files, clinic, day, existing=None):
 
     existing_types = set()
     if existing is not None:
-        existing_types = set(existing.attachments.values_list("type_id", flat=True))
+        removed = {int(x) for x in post.getlist("remove_att") if str(x).isdigit()}
+        existing_types = set(
+            existing.attachments.exclude(id__in=removed).values_list("type_id", flat=True)
+        )
     for atype in clinic.active_attachment_types():
         uploaded = [f for f in files.getlist(f"att_{atype.id}") if f]
         for f in uploaded:
