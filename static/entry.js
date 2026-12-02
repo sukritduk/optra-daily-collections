@@ -12,7 +12,8 @@
     return isFinite(n) && n >= 0 ? n : 0;
   }
   function inr(n) {
-    return "₹" + n.toLocaleString("en-IN", { maximumFractionDigits: 2 });
+    var d = n % 1 ? 2 : 0;
+    return "₹" + n.toLocaleString("en-IN", { minimumFractionDigits: d, maximumFractionDigits: 2 });
   }
   function updateTotal() {
     var t = 0;
