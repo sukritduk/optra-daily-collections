@@ -200,13 +200,13 @@ class UserManagementTests(AdminToolsBase):
         self.user.refresh_from_db()
         self.assertTrue(self.user.has_feature("export"))
 
-    def test_admin_cannot_manage_users_by_default(self):
+    def test_admin_manage_users_can_be_switched_off(self):
+        self.admin.feature_overrides = {"manage_users": False}
+        self.admin.save()
         c = verified_client(self.client, self.admin)
         self.assertEqual(c.get(reverse("accounts:users")).status_code, 403)
 
-    def test_admin_with_feature_only_makes_receptionists(self):
-        self.admin.feature_overrides = {"manage_users": True}
-        self.admin.save()
+    def test_admin_only_makes_receptionists(self):
         c = verified_client(self.client, self.admin)
         r = c.post(reverse("accounts:user_new"), {"username": "boss2", "role": "admin", "clinics": [self.optra.id]})
         self.assertEqual(r.status_code, 403)
@@ -215,6 +215,8 @@ class UserManagementTests(AdminToolsBase):
         # cannot reset two-step
         c.post(reverse("accounts:user_action", args=[self.user.id]), {"action": "reset_two_step"})
         self.assertFalse(AuditLog.objects.filter(action="two_step_reset").exists())
+        r = c.post(reverse("accounts:user_new"), {"username": "priya", "role": "user", "clinics": [self.optra.id]})
+        self.assertContains(r, "Temporary password")
 
     def test_superadmin_not_editable(self):
         c = verified_client(self.client, self.boss)
@@ -241,3 +243,28 @@ class UserManagementTests(AdminToolsBase):
         self.assertFalse(self.admin.is_active)
         e.refresh_from_db()
         self.assertEqual(e.submitted_by, self.admin)
+
+
+class HalfDayAndCapTests(AdminToolsBase):
+    def test_home_cap_is_5(self):
+        c = verified_client(self.client, self.user)
+        t = self.optra.roster_on(self.today).first()
+        r = c.post(self.url(self.optra, self.today), self.valid_post(self.optra, {f"home_{t.id}": "6"}))
+        self.assertContains(r, "Maximum is 5", status_code=400)
+
+    def test_half_day_with_sessions(self):
+        c = verified_client(self.client, self.user)
+        t = self.optra.roster_on(self.today).first()
+        r = c.post(self.url(self.optra, self.today), self.valid_post(self.optra, {f"half_{t.id}": "on"}))
+        self.assertEqual(r.status_code, 302)
+        row = DailyEntry.objects.get().sessions.get(therapist=t)
+        self.assertEqual(row.status, DayStatus.HALF_DAY)
+        self.assertEqual(row.s30, 3)
+        self.client.logout()
+        c = verified_client(self.client, self.admin)
+        r = c.get(reverse("records:report_leave"), {"from": (self.today - timedelta(days=3)).isoformat()})
+        self.assertEqual(r.context["data"][t]["half_day"], 1)
+
+    def test_dsd_has_no_session_sheet(self):
+        names = list(self.dsd.active_attachment_types().values_list("name", flat=True))
+        self.assertNotIn("Session count sheet", names)

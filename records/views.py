@@ -83,6 +83,7 @@ def month_summary(clinic, start, end):
     for t, row in therapist_rows.items():
         sc = status_counts.get(t.id, {})
         row["leave"] = sc.get(DayStatus.LEAVE, 0)
+        row["half_day"] = sc.get(DayStatus.HALF_DAY, 0)
         row["week_off"] = sc.get(DayStatus.WEEK_OFF, 0)
         row["ncns"] = sc.get(DayStatus.NCNS, 0)
 
@@ -180,6 +181,7 @@ def _form_context(clinic, day, user, post=None, parsed=None, extra_ids=(), entry
             "therapist": t,
             "cells": cells,
             "status": post.get(f"status_{t.id}", ""),
+            "half": post.get(f"half_{t.id}") in ("on", "1", "half_day"),
             "status_error": parsed.errors.get(f"status_{t.id}") if parsed else None,
             "is_extra": t.id in extra_ids,
         })

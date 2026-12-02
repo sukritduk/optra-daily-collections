@@ -22,7 +22,7 @@
   }
   form.addEventListener("input", function (e) {
     if (e.target.classList.contains("amount")) updateTotal();
-    if (e.target.classList.contains("count")) refreshRow(e.target.closest(".therapist"));
+    if (e.target.classList.contains("count") || e.target.classList.contains("half")) refreshRow(e.target.closest(".therapist"));
   });
   updateTotal();
 
@@ -162,7 +162,8 @@
       return;
     }
     var zeroRows = Array.prototype.filter.call(form.querySelectorAll(".therapist"), function (row) {
-      return rowTotal(row) === 0 && !row.querySelector("select.status").value;
+      var half = row.querySelector("input.half");
+      return rowTotal(row) === 0 && !row.querySelector("select.status").value && !(half && half.checked);
     });
     if (zeroRows.length) {
       e.preventDefault();

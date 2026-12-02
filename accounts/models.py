@@ -36,6 +36,7 @@ ROLE_DEFAULTS = {
     Role.ADMIN: {
         "submit_entry", "view_dashboard", "history_any_range", "backdate_any",
         "edit_entries", "mark_checked", "export", "manage_therapists", "reports",
+        "manage_users",  # receptionists at their own clinics only
     },
     Role.SUPERADMIN: set(FEATURES),
 }

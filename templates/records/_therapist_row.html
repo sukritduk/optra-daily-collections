@@ -9,6 +9,7 @@
     </div>
     {% endfor %}
   </div>
+  <label class="small" style="font-weight:400;margin-top:8px"><input type="checkbox" name="half_{{ r.therapist.id }}" class="half" {% if r.half %}checked{% endif %}> Half-day leave</label>
   <div class="status-line {% if r.status_error %}has-error{% endif %}" hidden>
     Day status: <select name="status_{{ r.therapist.id }}" class="status">
       <option value="">Choose…</option>

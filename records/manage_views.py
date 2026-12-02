@@ -38,7 +38,9 @@ def _initial_from_entry(entry):
         for key in ("s30", "s60", "home", "group"):
             v = getattr(r, key)
             data[f"{key}_{r.therapist_id}"] = str(v) if v else ""
-        if r.status != DayStatus.PRESENT:
+        if r.status == DayStatus.HALF_DAY:
+            data[f"half_{r.therapist_id}"] = "on"
+        elif r.status != DayStatus.PRESENT:
             data[f"status_{r.therapist_id}"] = r.status
     return data
 
@@ -222,13 +224,13 @@ def therapist_report(request):
     data = OrderedDict()
     for r in sorted(rows, key=lambda r: r.therapist.name):
         d = data.setdefault(r.therapist, {"s30": 0, "s60": 0, "home": 0, "group": 0, "total": 0, "days": 0,
-                                          "leave": 0, "week_off": 0, "ncns": 0, "no_patients": 0})
+                                          "leave": 0, "half_day": 0, "week_off": 0, "ncns": 0, "no_patients": 0})
         for k in ("s30", "s60", "home", "group"):
             d[k] += getattr(r, k)
         d["total"] += r.total
-        if r.status == DayStatus.PRESENT:
+        if r.status in (DayStatus.PRESENT, DayStatus.HALF_DAY, DayStatus.NO_PATIENTS):
             d["days"] += 1
-        else:
+        if r.status != DayStatus.PRESENT:
             d[r.status] += 1
     totals = {k: sum(d[k] for d in data.values()) for k in ("s30", "s60", "home", "group", "total")}
     return render(request, "records/report_therapists.html", {
@@ -248,7 +250,7 @@ def leave_report(request):
             .order_by("therapist__name", "entry__date"))
     data = OrderedDict()
     for r in rows:
-        d = data.setdefault(r.therapist, {"leave": 0, "week_off": 0, "ncns": 0, "no_patients": 0, "days": []})
+        d = data.setdefault(r.therapist, {"leave": 0, "half_day": 0, "week_off": 0, "ncns": 0, "no_patients": 0, "days": []})
         d[r.status] += 1
         d["days"].append(r)
     return render(request, "records/report_leave.html", {

@@ -6,11 +6,11 @@
 {% include "records/_range_form.html" %}
 <div class="card table-wrap">
   <table>
-    <tr><th>Therapist</th><th class="num">Leave</th><th class="num">Week-off</th><th class="num">NCNS</th><th class="num">No patients</th><th>Days</th></tr>
+    <tr><th>Therapist</th><th class="num">Leave</th><th class="num">Half-day</th><th class="num">Week-off</th><th class="num">NCNS</th><th class="num">No patients</th><th>Days</th></tr>
     {% for t, d in data.items %}
-    <tr><td>{{ t.name }}</td><td class="num">{{ d.leave }}</td><td class="num">{{ d.week_off }}</td><td class="num">{{ d.ncns }}</td><td class="num">{{ d.no_patients }}</td>
+    <tr><td>{{ t.name }}</td><td class="num">{{ d.leave }}</td><td class="num">{{ d.half_day }}</td><td class="num">{{ d.week_off }}</td><td class="num">{{ d.ncns }}</td><td class="num">{{ d.no_patients }}</td>
       <td class="small">{% for r in d.days %}{{ r.entry.date|date:"j M" }} {{ r.get_status_display }}{% if not forloop.last %}; {% endif %}{% endfor %}</td></tr>
-    {% empty %}<tr><td colspan="6" class="muted">Nobody was off in this period.</td></tr>{% endfor %}
+    {% empty %}<tr><td colspan="7" class="muted">Nobody was off in this period.</td></tr>{% endfor %}
   </table>
 </div>
 {% endblock %}
