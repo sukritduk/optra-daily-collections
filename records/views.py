@@ -343,8 +343,18 @@ def attachment_file(request, pk):
     if not _visible_entries(request.user).filter(pk=att.entry_id).exists():
         raise PermissionDenied
     if not att.file:
-        raise Http404("This file has been moved to the archive.")
-    resp = FileResponse(att.file.open("rb"), content_type=att.content_type)
+        from django.http import HttpResponse
+
+        from automation.jobs import fetch_archived
+        try:
+            data = fetch_archived(att)
+        except Exception:  # noqa: BLE001 - Drive unreachable or key missing
+            data = None
+        if data is None:
+            raise Http404("This file is in the archive and could not be fetched right now.")
+        resp = HttpResponse(data, content_type=att.content_type)
+    else:
+        resp = FileResponse(att.file.open("rb"), content_type=att.content_type)
     resp["Content-Disposition"] = "inline"
     resp["Cache-Control"] = "private, no-store"
     resp["X-Content-Type-Options"] = "nosniff"

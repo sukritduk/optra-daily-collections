@@ -34,7 +34,7 @@
   <div class="thumbs">
     {% for a in attachments %}
     <figure>
-      {% if not a.file %}<div class="muted" style="padding:20px">Moved to archive</div>
+      {% if not a.file and not a.archive_ref %}<div class="muted" style="padding:20px">Not available</div>
       {% elif a.is_image %}<a href="{% url 'records:attachment_file' a.id %}" target="_blank" rel="noopener"><img src="{% url 'records:attachment_file' a.id %}" alt="{{ a.type.name }}" loading="lazy"></a>
       {% else %}<a href="{% url 'records:attachment_file' a.id %}" target="_blank" rel="noopener" style="display:block;padding:20px">Open PDF</a>{% endif %}
       <figcaption><strong>{{ a.type.name }}</strong><br><span class="muted">{{ a.original_name }}</span>

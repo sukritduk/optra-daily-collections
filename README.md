@@ -21,6 +21,10 @@ python manage.py shell -c "from accounts.models import User; u=User.objects.get(
 
 Open http://127.0.0.1:8000, sign in, and scan the QR code with an authenticator app.
 
+## Putting it online
+
+See [DEPLOY.md](DEPLOY.md).
+
 ## Tests
 
 ```bash
