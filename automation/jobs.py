@@ -323,7 +323,11 @@ def run_due(now=None, out=print):
     if get_target(cfg) is None:
         out("backups: no backup target set up yet")
         return
-    archived = archive_photos(cfg)
+    try:
+        archived = archive_photos(cfg)
+    except Exception as exc:  # never let photo archiving stop the backups below
+        archived = 0
+        out(f"photo archive failed: {exc}")
     if archived:
         out(f"{archived} photos archived")
     if now.hour in NIGHT_HOURS:

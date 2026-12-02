@@ -98,7 +98,11 @@ def system_action(request):
         messages.success(request, f"Photos stay on the server for {cfg.photo_retention_days} days.")
     elif action == "backup_now":
         rec = jobs.full_backup(cfg)
-        jobs.archive_photos(cfg)
+        if rec is not None and rec.ok:
+            try:
+                jobs.archive_photos(cfg)
+            except Exception as exc:  # backup itself is done; photo archiving retries nightly
+                messages.warning(request, f"Photo archive will retry tonight: {str(exc)[:200]}")
         audit(request, "backup_run_manually", new={"ok": bool(rec and rec.ok)})
         if rec is None:
             messages.error(request, "Connect Google Drive first.")
