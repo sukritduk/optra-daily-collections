@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Therapists{% endblock %}
+{% block content %}
+<h1>Therapists</h1>
+<div class="card table-wrap">
+  <table>
+    <tr><th>Name</th><th>Clinics</th><th>On the form</th><th></th></tr>
+    {% for t in therapists %}
+    <tr>
+      <td>{{ t.name }}</td>
+      <td>{% for c in t.clinics.all %}{{ c.name }}{% if not forloop.last %}, {% endif %}{% endfor %}</td>
+      <td>{% if t.is_current %}<span class="pill ok">Yes, since {{ t.active_from|date:"j M Y" }}</span>{% elif t.active_to %}<span class="pill">Removed after {{ t.active_to|date:"j M Y" }}</span>{% else %}<span class="pill warn">Starts {{ t.active_from|date:"j M Y" }}</span>{% endif %}</td>
+      <td>
+        {% if t.active_to %}
+        <form method="post" style="display:inline">{% csrf_token %}<input type="hidden" name="id" value="{{ t.id }}"><button class="btn secondary" name="action" value="restore">Put back on form</button></form>
+        {% else %}
+        <form method="post" class="inline-form">{% csrf_token %}<input type="hidden" name="id" value="{{ t.id }}">
+          <div><label class="small" for="to-{{ t.id }}">Last working day</label><input type="date" id="to-{{ t.id }}" name="active_to" value="{{ today|date:'Y-m-d' }}"></div>
+          <div style="flex:0 0 auto"><button class="btn secondary" name="action" value="remove">Remove</button></div></form>
+        {% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+  </table>
+  <p class="muted small">Removing someone only takes them off the daily form after their last working day. Their past sessions stay in every report and download.</p>
+</div>
+<div class="card narrow" style="margin:0">
+  <h2 style="margin-top:0">Add a therapist</h2>
+  <form method="post">{% csrf_token %}<input type="hidden" name="action" value="add">
+    <label for="name">Name</label><input type="text" id="name" name="name" maxlength="120" required placeholder="Dr. …">
+    <label>Clinics</label>
+    {% for c in clinics %}<label style="font-weight:400"><input type="checkbox" name="clinics" value="{{ c.id }}" {% if c.has_roster %}checked{% endif %}> {{ c.name }}</label>{% endfor %}
+    <label for="from">First working day</label><input type="date" id="from" name="active_from" value="{{ today|date:'Y-m-d' }}">
+    <p><button class="btn" type="submit">Add</button></p>
+  </form>
+</div>
+{% endblock %}

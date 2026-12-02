@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}System{% endblock %}
+{% block content %}
+<h1>System</h1>
+
+<div class="card">
+  <h2 style="margin-top:0">1. Telegram daily summary</h2>
+  {% if cfg.telegram_ready %}
+    <p><span class="pill ok">Bot @{{ cfg.telegram_bot_username }} connected</span></p>
+    <p>Sent every day at <strong>{{ cfg.summary_hour|stringformat:"02d" }}:{{ cfg.summary_minute|stringformat:"02d" }}</strong> to admins who linked their Telegram:
+      {% for u in recipients %}<strong>{{ u }}</strong>{% if not forloop.last %}, {% endif %}{% empty %}<em>nobody yet</em>{% endfor %}.
+      <a href="{% url 'automation:telegram_link' %}">Link my Telegram</a></p>
+    <form method="post" action="{% url 'automation:system_action' %}" class="inline-form">{% csrf_token %}
+      <input type="hidden" name="action" value="summary_time">
+      <div style="flex:0 0 160px"><label for="time">Summary time</label><input type="time" id="time" name="time" value="{{ cfg.summary_hour|stringformat:'02d' }}:{{ cfg.summary_minute|stringformat:'02d' }}"></div>
+      <div style="flex:0 0 auto"><button class="btn secondary" type="submit">Save time</button></div>
+    </form>
+    <form method="post" action="{% url 'automation:system_action' %}" style="margin-top:10px">{% csrf_token %}
+      <button class="btn secondary" name="action" value="send_summary_now">Send today's summary now</button></form>
+  {% else %}
+    <ol>
+      <li>In Telegram, open <strong>@BotFather</strong>, send <code>/newbot</code>, and give it a name such as "Optra Daily Bot".</li>
+      <li>BotFather replies with a token like <code>123456:ABC-…</code>. Paste it here. It is stored encrypted.</li>
+    </ol>
+  {% endif %}
+  <form method="post" action="{% url 'automation:system_action' %}" class="inline-form" style="margin-top:10px">{% csrf_token %}
+    <input type="hidden" name="action" value="telegram_token">
+    <div><label for="token">{% if cfg.telegram_ready %}Replace bot token{% else %}Bot token{% endif %}</label><input type="password" id="token" name="token" autocomplete="off" required></div>
+    <div style="flex:0 0 auto"><button class="btn" type="submit">Save token</button></div>
+  </form>
+  <details style="margin-top:12px"><summary>Preview of today's summary</summary><pre style="white-space:pre-wrap;background:#f4f6f8;padding:12px;border-radius:8px">{{ preview }}</pre></details>
+  {% if summaries %}
+  <details style="margin-top:8px"><summary>Recent summaries</summary>
+    <table>{% for s in summaries %}<tr><td>{{ s.date|date:"j M" }}</td><td>{% if s.sent_at %}<span class="pill ok">sent {{ s.sent_at|date:"g:i A" }}</span>{% else %}<span class="pill bad">not sent</span>{% endif %}</td><td class="small muted">{{ s.last_error }}</td></tr>{% endfor %}</table>
+  </details>{% endif %}
+</div>
+
+<div class="card">
+  <h2 style="margin-top:0">2. Google Drive backups</h2>
+  {% if target and target.name == "Local folder" %}
+    <p><span class="pill warn">Test mode: backups go to a folder on this computer</span></p>
+  {% elif cfg.drive_connected %}
+    <p><span class="pill ok">Connected{% if cfg.drive_account_email %} as {{ cfg.drive_account_email }}{% endif %}</span></p>
+  {% else %}
+    <p>Backups are <strong>not running yet</strong>. To connect your Google Drive:</p>
+    <ol>
+      <li>Go to <a href="https://console.cloud.google.com/" target="_blank" rel="noopener">Google Cloud Console</a>, create a project, and turn on the <strong>Google Drive API</strong>.</li>
+      <li>Create an <strong>OAuth client ID</strong> of type <strong>Web application</strong>, with this redirect address:<br><code>{{ redirect_uri }}</code></li>
+      <li>Paste the client ID and secret below, save, then press <strong>Connect Google Drive</strong>.</li>
+    </ol>
+    <p class="muted small">The app can only see files it creates itself in your Drive, nothing else.</p>
+  {% endif %}
+  {% if not target or target.name != "Local folder" %}
+  <form method="post" action="{% url 'automation:system_action' %}">{% csrf_token %}
+    <input type="hidden" name="action" value="drive_client">
+    <div class="grid" style="gap:10px">
+      <div><label for="cid">Client ID</label><input type="text" id="cid" name="client_id" value="{{ cfg.drive_client_id }}"></div>
+      <div><label for="cs">Client secret {% if cfg.drive_client_secret_enc %}(saved){% endif %}</label><input type="password" id="cs" name="client_secret" autocomplete="off"></div>
+    </div>
+    <p><button class="btn secondary" type="submit">Save</button>
+      {% if cfg.drive_client_id %}<a class="btn" href="{% url 'automation:drive_connect' %}">{% if cfg.drive_connected %}Reconnect{% else %}Connect{% endif %} Google Drive</a>{% endif %}
+    </p>
+  </form>
+  {% if cfg.drive_connected %}<form method="post" action="{% url 'automation:system_action' %}">{% csrf_token %}<button class="btn secondary" name="action" value="drive_disconnect">Disconnect</button></form>{% endif %}
+  {% endif %}
+
+  {% if target %}
+  <p style="margin-top:14px">Last full backup: {% if last_full %}<strong>{{ last_full.started_at|date:"j M Y, g:i A" }}</strong> ({{ last_full.size|filesizeformat }}){% else %}<strong>none yet</strong>{% endif %}.
+    A full backup runs every {{ cfg.full_backup_every_days }} days at night; the database is also copied every night (last {{ cfg.nightly_db_keep }} kept); each photo is archived the night it is uploaded.</p>
+  <form method="post" action="{% url 'automation:system_action' %}">{% csrf_token %}<button class="btn" name="action" value="backup_now">Run a full backup now</button></form>
+  {% endif %}
+  <form method="post" action="{% url 'automation:system_action' %}" class="inline-form" style="margin-top:14px">{% csrf_token %}
+    <input type="hidden" name="action" value="retention">
+    <div style="flex:0 0 220px"><label for="days">Keep photos on the server for (days)</label><input type="number" id="days" name="days" min="60" max="365" value="{{ cfg.photo_retention_days }}"></div>
+    <div style="flex:0 0 auto"><button class="btn secondary" type="submit">Save</button></div>
+  </form>
+  <p class="muted small">A photo is removed from the server only after its archive copy on Drive is confirmed. Admins can still open archived photos.</p>
+  {% if logs %}
+  <details style="margin-top:8px"><summary>Backup history</summary>
+    <div class="table-wrap"><table>
+      <tr><th>When</th><th>What</th><th>Result</th><th>Size</th><th>Detail</th></tr>
+      {% for l in logs %}<tr><td>{{ l.started_at|date:"j M, g:i A" }}</td><td>{{ l.get_kind_display }}</td><td>{% if l.ok %}<span class="pill ok">OK</span>{% else %}<span class="pill bad">Failed</span>{% endif %}</td><td>{% if l.size %}{{ l.size|filesizeformat }}{% endif %}</td><td class="small">{{ l.remote_name }} {{ l.detail|truncatechars:160 }}</td></tr>{% endfor %}
+    </table></div>
+  </details>{% endif %}
+</div>
+{% endblock %}

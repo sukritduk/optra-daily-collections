@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}People{% endblock %}
+{% block content %}
+<div class="inline-form" style="justify-content:space-between;align-items:center"><h1>People</h1><div style="flex:0 0 auto"><a class="btn" href="{% url 'accounts:user_new' %}">Add a person</a></div></div>
+<div class="card table-wrap">
+  <table>
+    <tr><th>Name</th><th>Username</th><th>Role</th><th>Clinics</th><th>Status</th><th></th></tr>
+    {% for u in users %}
+    <tr>
+      <td><a href="{% url 'accounts:user_edit' u.id %}">{{ u }}</a></td><td>{{ u.username }}</td><td>{{ u.get_role_display }}</td>
+      <td>{% for c in u.clinics.all %}{{ c.name }}{% if not forloop.last %}, {% endif %}{% endfor %}</td>
+      <td>{% if not u.is_active %}<span class="pill">deactivated</span>{% elif u.is_locked %}<span class="pill bad">locked</span>{% else %}<span class="pill ok">active</span>{% endif %}</td>
+      <td class="small">
+        <form method="post" action="{% url 'accounts:user_action' u.id %}" style="display:inline">{% csrf_token %}
+          <button class="btn secondary" name="action" value="reset_password">New password</button>
+          {% if u.is_locked %}<button class="btn secondary" name="action" value="unlock">Unlock</button>{% endif %}
+          {% if can.reset_two_step %}<button class="btn secondary" name="action" value="reset_two_step">Reset two-step</button>{% endif %}
+        </form>
+      </td>
+    </tr>
+    {% empty %}<tr><td colspan="6" class="muted">Nobody yet.</td></tr>{% endfor %}
+  </table>
+</div>
+{% endblock %}

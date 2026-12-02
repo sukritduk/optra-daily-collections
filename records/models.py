@@ -13,7 +13,7 @@ class Clinic(models.Model):
     cap_30 = models.PositiveSmallIntegerField("Daily cap, 30 min", default=16)
     cap_60 = models.PositiveSmallIntegerField("Daily cap, 60 min", default=8)
     cap_home = models.PositiveSmallIntegerField(
-        "Daily cap, home visit", null=True, blank=True, help_text="Leave blank for no cap."
+        "Daily cap, home visit", null=True, blank=True, default=5, help_text="Leave blank for no cap."
     )
     cap_group = models.PositiveSmallIntegerField("Daily cap, group", default=4)
     active = models.BooleanField(default=True)
@@ -173,6 +173,7 @@ class EntryPayment(models.Model):
 
 class DayStatus(models.TextChoices):
     PRESENT = "present", "Present"
+    HALF_DAY = "half_day", "Half-day leave"
     NO_PATIENTS = "no_patients", "Present, no patients"
     LEAVE = "leave", "Leave"
     WEEK_OFF = "week_off", "Week-off"

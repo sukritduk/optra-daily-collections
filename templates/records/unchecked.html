@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}To check{% endblock %}
+{% block content %}
+<h1>Entries not yet checked</h1>
+<p class="muted">Open each one, compare the amounts with the images, and mark it as checked.</p>
+<div class="card table-wrap">
+  <table>
+    <tr><th>Date</th><th>Clinic</th><th class="num">Total</th><th>By</th><th></th></tr>
+    {% for r in rows %}
+    <tr><td><a href="{% url 'records:entry_detail' r.entry.id %}">{{ r.entry.date|date:"D j M Y" }}</a></td><td>{{ r.entry.clinic.name }}</td><td class="num">{{ r.total_fmt }}</td><td>{{ r.entry.submitted_by }}</td>
+      <td>{% if r.entry.is_late %}<span class="pill warn">late</span>{% endif %}{% if r.entry.has_duplicate_file %} <span class="pill bad">same file</span>{% endif %}{% if r.entry.updated_at %} <span class="pill">edited</span>{% endif %}</td></tr>
+    {% empty %}<tr><td colspan="5" class="muted">All caught up.</td></tr>{% endfor %}
+  </table>
+</div>
+{% endblock %}

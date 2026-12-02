@@ -13,8 +13,14 @@
   <nav>
     {% with p=request.resolver_match.url_name %}
     <a href="{% url 'records:dashboard' %}" class="{% if p == 'dashboard' %}active{% endif %}">Dashboard</a>
-    <a href="{% url 'records:entry_start' %}" class="{% if p == 'entry_start' or p == 'entry_new' %}active{% endif %}">New entry</a>
+    {% if can.submit_entry %}<a href="{% url 'records:entry_start' %}" class="{% if p == 'entry_start' or p == 'entry_new' %}active{% endif %}">New entry</a>{% endif %}
     <a href="{% url 'records:entry_list' %}" class="{% if p == 'entry_list' or p == 'entry_detail' %}active{% endif %}">Past entries</a>
+    {% if can.mark_checked %}<a href="{% url 'records:unchecked' %}" class="{% if p == 'unchecked' %}active{% endif %}">To check</a>{% endif %}
+    {% if can.reports %}<a href="{% url 'records:report_therapists' %}" class="{% if p == 'report_therapists' or p == 'report_leave' %}active{% endif %}">Reports</a>{% endif %}
+    {% if can.export %}<a href="{% url 'records:export' %}" class="{% if p == 'export' %}active{% endif %}">Download</a>{% endif %}
+    {% if can.manage_therapists %}<a href="{% url 'records:therapists' %}" class="{% if p == 'therapists' %}active{% endif %}">Therapists</a>{% endif %}
+    {% if can.manage_users %}<a href="{% url 'accounts:users' %}" class="{% if p == 'users' or p == 'user_edit' or p == 'user_new' %}active{% endif %}">People</a>{% endif %}
+    {% if can.system_settings %}<a href="{% url 'automation:system' %}" class="{% if p == 'system' %}active{% endif %}">System</a>{% endif %}
     {% if user.is_superadmin %}<a href="/settings/">Settings</a>{% endif %}
     <a href="{% url 'accounts:account' %}" class="{% if p == 'account' %}active{% endif %}">{{ user }}</a>
     {% endwith %}
@@ -23,6 +29,8 @@
   {% endif %}
 </header>
 <main>
+  {% if summary_problem %}<div class="msg error">The Telegram summary for {{ summary_problem.date|date:"j M" }} was not sent: {{ summary_problem.error }} <a href="{% url 'automation:system' %}">Open System page</a></div>{% endif %}
+  {% if backup_problem %}<div class="msg error">The last {{ backup_problem.get_kind_display|lower }} failed on {{ backup_problem.started_at|date:"j M, g:i A" }}. It will retry tonight. <a href="{% url 'automation:system' %}">Details</a></div>{% endif %}
   {% for m in messages %}<div class="msg {{ m.tags }}">{{ m }}</div>{% endfor %}
   {% block content %}{% endblock %}
 </main>

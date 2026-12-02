@@ -12,7 +12,8 @@
     return isFinite(n) && n >= 0 ? n : 0;
   }
   function inr(n) {
-    return "₹" + n.toLocaleString("en-IN", { maximumFractionDigits: 2 });
+    var d = n % 1 ? 2 : 0;
+    return "₹" + n.toLocaleString("en-IN", { minimumFractionDigits: d, maximumFractionDigits: 2 });
   }
   function updateTotal() {
     var t = 0;
@@ -21,7 +22,7 @@
   }
   form.addEventListener("input", function (e) {
     if (e.target.classList.contains("amount")) updateTotal();
-    if (e.target.classList.contains("count")) refreshRow(e.target.closest(".therapist"));
+    if (e.target.classList.contains("count") || e.target.classList.contains("half")) refreshRow(e.target.closest(".therapist"));
   });
   updateTotal();
 
@@ -144,7 +145,8 @@
       else if (n > max) problems.push(i.closest(".therapist").dataset.name + ": " + i.labels[0].textContent + " is over the limit.");
     });
     form.querySelectorAll("input.att[data-required]").forEach(function (i) {
-      if (!i.files.length) problems.push("Attach the " + i.dataset.label + ".");
+      var kept = Array.prototype.some.call(i.parentNode.querySelectorAll("input.remove-att"), function (c) { return !c.checked; });
+      if (!i.files.length && !kept) problems.push("Attach the " + i.dataset.label + ".");
     });
     var box = document.getElementById("form-problems");
     box.innerHTML = "";
@@ -160,7 +162,8 @@
       return;
     }
     var zeroRows = Array.prototype.filter.call(form.querySelectorAll(".therapist"), function (row) {
-      return rowTotal(row) === 0 && !row.querySelector("select.status").value;
+      var half = row.querySelector("input.half");
+      return rowTotal(row) === 0 && !row.querySelector("select.status").value && !(half && half.checked);
     });
     if (zeroRows.length) {
       e.preventDefault();

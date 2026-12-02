@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Link Telegram{% endblock %}
+{% block content %}
+<div class="card narrow">
+  <h1>Link your Telegram</h1>
+  {% if not cfg.telegram_ready %}
+    <p>The Telegram bot is not set up yet. {% if can.system_settings %}<a href="{% url 'automation:system' %}">Set it up on the System page.</a>{% else %}Ask Sukrit.{% endif %}</p>
+  {% elif link.is_linked %}
+    <p><span class="pill ok">Linked</span> You get the daily summary at {{ cfg.summary_hour|stringformat:"02d" }}:{{ cfg.summary_minute|stringformat:"02d" }}.</p>
+    <form method="post">{% csrf_token %}<button class="btn secondary" name="action" value="unlink">Unlink</button></form>
+  {% else %}
+    {% if deep_link %}
+      <ol>
+        <li>Open this on the phone that has Telegram: <a href="{{ deep_link }}" target="_blank" rel="noopener"><strong>Open @{{ cfg.telegram_bot_username }}</strong></a>, then press <strong>Start</strong>.</li>
+        <li>Come back here and press <strong>Check</strong>.</li>
+      </ol>
+      <p class="muted small">Or send <code>/start {{ link.link_code }}</code> to @{{ cfg.telegram_bot_username }}. The code works for 1 hour.</p>
+      <form method="post">{% csrf_token %}<button class="btn" name="action" value="check">Check</button>
+        <button class="btn secondary" name="action" value="new_code">New code</button></form>
+    {% else %}
+      <form method="post">{% csrf_token %}<button class="btn" name="action" value="new_code">Start linking</button></form>
+    {% endif %}
+  {% endif %}
+</div>
+{% endblock %}

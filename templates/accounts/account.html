@@ -7,6 +7,13 @@
   <p>Clinics: {% for c in user.allowed_clinics %}{{ c }}{% if not forloop.last %}, {% endif %}{% empty %}none yet{% endfor %}</p>
   <p><a class="btn secondary" href="{% url 'accounts:password_change' %}">Change password</a></p>
 </div>
+{% if user.is_admin_or_above %}
+<div class="card">
+  <h2 style="margin-top:0">Telegram summary</h2>
+  {% if user.telegram.is_linked %}<p>Your Telegram is linked. You get the daily summary each night.</p>{% else %}<p>Link your Telegram to get the daily summary each night.</p>{% endif %}
+  <p><a class="btn secondary" href="{% url 'automation:telegram_link' %}">{% if user.telegram.is_linked %}Manage{% else %}Link Telegram{% endif %}</a></p>
+</div>
+{% endif %}
 <div class="card">
   <h2>Backup codes</h2>
   <p>You have <strong>{{ backup_left }}</strong> unused backup codes.</p>

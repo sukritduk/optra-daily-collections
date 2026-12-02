@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Download{% endblock %}
+{% block content %}
+<div class="card narrow">
+  <h1>Download records</h1>
+  <form method="get">
+    <label for="from">From</label><input type="date" id="from" name="from" value="{{ start|date:'Y-m-d' }}">
+    <label for="to">To</label><input type="date" id="to" name="to" value="{{ end|date:'Y-m-d' }}">
+    <label for="clinic">Clinic</label><select id="clinic" name="clinic"><option value="">All my clinics</option>
+      {% for c in clinics %}<option value="{{ c.id }}">{{ c.name }}</option>{% endfor %}</select>
+    <p><button class="btn big" type="submit" name="format" value="xlsx">Excel (collections and sessions)</button></p>
+    <p><button class="btn secondary" type="submit" name="format" value="csv" onclick="this.form.what.value='collections'">CSV: collections</button>
+       <button class="btn secondary" type="submit" name="format" value="csv" onclick="this.form.what.value='sessions'">CSV: sessions</button></p>
+    <input type="hidden" name="what" value="collections">
+  </form>
+  <p class="muted small">Every download is recorded in the audit log.</p>
+</div>
+{% endblock %}

@@ -10,7 +10,7 @@ class RequireTwoStepMiddleware:
     static files are reachable before that.
     """
 
-    OPEN_PREFIXES = ("/accounts/", "/static/")
+    OPEN_PREFIXES = ("/accounts/", "/static/", "/privacy/", "/terms/")
 
     def __init__(self, get_response):
         self.get_response = get_response

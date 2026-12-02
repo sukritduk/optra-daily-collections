@@ -83,6 +83,7 @@ def month_summary(clinic, start, end):
     for t, row in therapist_rows.items():
         sc = status_counts.get(t.id, {})
         row["leave"] = sc.get(DayStatus.LEAVE, 0)
+        row["half_day"] = sc.get(DayStatus.HALF_DAY, 0)
         row["week_off"] = sc.get(DayStatus.WEEK_OFF, 0)
         row["ncns"] = sc.get(DayStatus.NCNS, 0)
 
@@ -163,7 +164,7 @@ def entry_start(request):
     })
 
 
-def _form_context(clinic, day, user, post=None, parsed=None, extra_ids=()):
+def _form_context(clinic, day, user, post=None, parsed=None, extra_ids=(), entry=None):
     post = post or {}
     therapists = therapists_for_form(clinic, day, extra_ids)
     rows = []
@@ -180,6 +181,7 @@ def _form_context(clinic, day, user, post=None, parsed=None, extra_ids=()):
             "therapist": t,
             "cells": cells,
             "status": post.get(f"status_{t.id}", ""),
+            "half": post.get(f"half_{t.id}") in ("on", "1", "half_day"),
             "status_error": parsed.errors.get(f"status_{t.id}") if parsed else None,
             "is_extra": t.id in extra_ids,
         })
@@ -187,15 +189,21 @@ def _form_context(clinic, day, user, post=None, parsed=None, extra_ids=()):
         "method": m, "name": f"pay_{m.id}", "value": post.get(f"pay_{m.id}", ""),
         "error": parsed.errors.get(f"pay_{m.id}") if parsed else None,
     } for m in clinic.active_methods()]
+    existing = {}
+    if entry is not None:
+        removed = {int(x) for x in getattr(post, "getlist", lambda k: [])("remove_att") if str(x).isdigit()}
+        for att in entry.attachments.select_related("type"):
+            existing.setdefault(att.type_id, []).append({"att": att, "removed": att.id in removed})
     attachments = [{
         "type": a, "name": f"att_{a.id}",
         "error": parsed.errors.get(f"att_{a.id}") if parsed else None,
+        "existing": existing.get(a.id, []),
     } for a in clinic.active_attachment_types()]
     addable = Therapist.objects.active_on(day).exclude(id__in=[t.id for t in therapists])
     return {
         "clinic": clinic, "day": day, "rows": rows, "methods": methods, "attachments": attachments,
         "note": post.get("note", ""), "zero_statuses": [(s.value, s.label) for s in ZERO_DAY_STATUSES],
-        "addable_therapists": addable, "parsed": parsed,
+        "addable_therapists": addable, "parsed": parsed, "entry": entry,
         "is_late": day < timezone.localdate(),
         "caps": {"s30": clinic.cap_30, "s60": clinic.cap_60, "home": clinic.cap_home, "group": clinic.cap_group},
     }
@@ -335,8 +343,18 @@ def attachment_file(request, pk):
     if not _visible_entries(request.user).filter(pk=att.entry_id).exists():
         raise PermissionDenied
     if not att.file:
-        raise Http404("This file has been moved to the archive.")
-    resp = FileResponse(att.file.open("rb"), content_type=att.content_type)
+        from django.http import HttpResponse
+
+        from automation.jobs import fetch_archived
+        try:
+            data = fetch_archived(att)
+        except Exception:  # noqa: BLE001 - Drive unreachable or key missing
+            data = None
+        if data is None:
+            raise Http404("This file is in the archive and could not be fetched right now.")
+        resp = HttpResponse(data, content_type=att.content_type)
+    else:
+        resp = FileResponse(att.file.open("rb"), content_type=att.content_type)
     resp["Content-Disposition"] = "inline"
     resp["Cache-Control"] = "private, no-store"
     resp["X-Content-Type-Options"] = "nosniff"

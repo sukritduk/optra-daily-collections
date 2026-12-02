@@ -37,7 +37,7 @@ class Command(BaseCommand):
     def handle(self, *args, **opts):
         for spec in CLINICS:
             clinic, created = Clinic.objects.get_or_create(
-                name=spec["name"], defaults={"has_roster": spec["has_roster"]}
+                name=spec["name"], defaults={"has_roster": spec["has_roster"], "cap_home": 5}
             )
             self.stdout.write(f"{'Created' if created else 'Found'} clinic {clinic.name}")
             for i, (name, kind) in enumerate(spec["methods"]):

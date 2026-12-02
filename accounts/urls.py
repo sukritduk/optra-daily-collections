@@ -14,3 +14,12 @@ urlpatterns = [
     path("password/", views.password_change, name="password_change"),
     path("me/", views.account, name="account"),
 ]
+
+from . import manage_views  # noqa: E402
+
+urlpatterns += [
+    path("users/", manage_views.user_list, name="users"),
+    path("users/new/", manage_views.user_edit, name="user_new"),
+    path("users/<int:pk>/", manage_views.user_edit, name="user_edit"),
+    path("users/<int:pk>/action/", manage_views.user_action, name="user_action"),
+]

@@ -1,7 +1,8 @@
 {% extends "base.html" %}
 {% block title %}{{ clinic.name }}, {{ day|date:"j M Y" }}{% endblock %}
 {% block content %}
-<h1>{{ clinic.name }} · {{ day|date:"l, j F Y" }}{% if is_late %} <span class="pill warn">late entry</span>{% endif %}</h1>
+<h1>{% if entry %}Edit: {% endif %}{{ clinic.name }} · {{ day|date:"l, j F Y" }}{% if is_late and not entry %} <span class="pill warn">late entry</span>{% endif %}</h1>
+{% if entry %}<p class="muted">Every change is recorded with your name and the old and new values.</p>{% endif %}
 {% if notice %}<div class="msg warning">{{ notice }}</div>{% endif %}
 {% for e in parsed.general_errors %}<div class="msg error">{{ e }}</div>{% endfor %}
 
@@ -48,6 +49,10 @@
     {% for a in attachments %}
     <div class="attach {% if a.error %}has-error{% endif %}">
       <label for="{{ a.name }}">{{ a.type.name }}{% if a.type.required %} *{% endif %}</label>
+      {% for ex in a.existing %}
+      <div class="small"><a href="{% url 'records:attachment_file' ex.att.id %}" target="_blank" rel="noopener">{{ ex.att.original_name }}</a>
+        <label style="display:inline;font-weight:400;margin-left:8px"><input type="checkbox" name="remove_att" value="{{ ex.att.id }}" class="remove-att" {% if ex.removed %}checked{% endif %}> remove</label></div>
+      {% endfor %}
       <input type="file" id="{{ a.name }}" name="{{ a.name }}" accept="image/*,.heic,.heif,application/pdf" multiple {% if a.type.required %}data-required="1"{% endif %} data-label="{{ a.type.name }}" class="att">
       <div class="dup"></div>
       {% if a.error %}<div class="field-error">{{ a.error }}</div>{% endif %}
@@ -61,8 +66,13 @@
   </div>
 
   <div id="form-problems"></div>
+  {% if entry %}
+  <button class="btn big" type="submit" id="submit-btn">Save changes</button>
+  <p><a href="{% url 'records:entry_detail' entry.id %}">Cancel</a></p>
+  {% else %}
   <button class="btn big" type="submit" id="submit-btn">Submit {{ clinic.name }}, {{ day|date:"j M" }}</button>
   <p class="muted small">After submitting you cannot change this entry. An admin can correct it if needed.</p>
+  {% endif %}
 </form>
 
 <dialog id="zero-dialog">

@@ -157,7 +157,9 @@ def parse_entry(post, files, clinic, day, existing=None):
             row[key] = n or 0
         total = row["s30"] + row["s60"] + row["home"] + row["group"]
         status = post.get(f"status_{t.id}") or ""
-        if total == 0:
+        if post.get(f"half_{t.id}") in ("on", "1", DayStatus.HALF_DAY):
+            row["status"] = DayStatus.HALF_DAY
+        elif total == 0:
             if status not in ZERO_DAY_STATUSES:
                 result.errors[f"status_{t.id}"] = (
                     f"{t.name} has no sessions. Choose Leave, Week-off, NCNS or Present, no patients."
@@ -174,7 +176,10 @@ def parse_entry(post, files, clinic, day, existing=None):
 
     existing_types = set()
     if existing is not None:
-        existing_types = set(existing.attachments.values_list("type_id", flat=True))
+        removed = {int(x) for x in post.getlist("remove_att") if str(x).isdigit()}
+        existing_types = set(
+            existing.attachments.exclude(id__in=removed).values_list("type_id", flat=True)
+        )
     for atype in clinic.active_attachment_types():
         uploaded = [f for f in files.getlist(f"att_{atype.id}") if f]
         for f in uploaded:
