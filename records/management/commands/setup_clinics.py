@@ -40,6 +40,8 @@ class Command(BaseCommand):
                 name=spec["name"], defaults={"has_roster": spec["has_roster"], "cap_home": 5}
             )
             self.stdout.write(f"{'Created' if created else 'Found'} clinic {clinic.name}")
+            if not created:
+                continue  # never touch a clinic that already exists: renames and removals made in the app stay
             for i, (name, kind) in enumerate(spec["methods"]):
                 PaymentMethod.objects.get_or_create(clinic=clinic, name=name, defaults={"kind": kind, "order": i})
             for i, name in enumerate(spec["attachments"]):
