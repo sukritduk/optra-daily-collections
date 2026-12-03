@@ -147,3 +147,24 @@ class TherapistPeopleTests(EntryTestBase):
         r = c.post(reverse("accounts:user_new"), {"username": "karthik2", "role": "therapist", "therapist": t.id})
         self.assertFalse(User.objects.filter(username="karthik2").exists())
         self.assertContains(c.get(reverse("records:therapists")), "karthik")
+
+
+class ClinicSettingsTests(EntryTestBase):
+    def test_photo_rows_only_offer_own_clinic_methods(self):
+        from django.core.exceptions import ValidationError
+        from records.models import AttachmentType, Clinic, PaymentMethod
+        boss = User.objects.create_user("sukrit", password="x-very-long-pass-0", role=Role.SUPERADMIN)
+        c = verified_client(self.client, boss)
+        new = Clinic.objects.create(name="New Clinic")
+        mine = PaymentMethod.objects.create(clinic=new, name="UPI (Paytm)", kind="upi")
+        other = self.optra.active_methods().first()
+        r = c.get(reverse("admin:records_clinic_change", args=[new.id]))
+        self.assertEqual(r.status_code, 200)
+        html = r.content.decode()
+        self.assertIn(f'value="{mine.id}"', html)
+        self.assertNotIn(f'<option value="{other.id}"', html)
+        r = c.get(reverse("admin:records_clinic_add"))
+        self.assertNotIn(f'<option value="{other.id}"', r.content.decode())
+        bad = AttachmentType(clinic=new, name="x", payment_method=other)
+        with self.assertRaises(ValidationError):
+            bad.full_clean()

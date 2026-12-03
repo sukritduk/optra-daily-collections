@@ -70,6 +70,12 @@ class AttachmentType(models.Model):
         ordering = ["clinic", "order", "id"]
         unique_together = [("clinic", "name")]
 
+    def clean(self):
+        super().clean()
+        if self.payment_method_id and self.clinic_id and self.payment_method.clinic_id != self.clinic_id:
+            from django.core.exceptions import ValidationError
+            raise ValidationError({"payment_method": "Choose a payment method of this same clinic."})
+
     def needed_for(self, payments):
         """Is this file required, given {PaymentMethod: paise} for the day?"""
         if not self.required:
