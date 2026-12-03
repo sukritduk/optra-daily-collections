@@ -138,6 +138,11 @@ def dashboard(request):
     if not request.user.has_feature("view_dashboard"):
         raise PermissionDenied
     today = timezone.localdate()
+    # Quick filters: ?period=today or ?period=yesterday show one day; anything
+    # else is the month view (the default).
+    period = request.GET.get("period")
+    if period not in ("today", "yesterday"):
+        period = "month"
     month = request.GET.get("month")
     try:
         start = datetime.strptime(month, "%Y-%m").date() if month else today.replace(day=1)
@@ -147,6 +152,8 @@ def dashboard(request):
         start = today.replace(day=1)  # receptionists see the current month only
     next_month = (start.replace(day=28) + timedelta(days=4)).replace(day=1)
     end = min(next_month - timedelta(days=1), today)
+    if period != "month":
+        start = end = today if period == "today" else today - timedelta(days=1)
 
     clinics = request.user.allowed_clinics().filter(active=True)
     summaries = [month_summary(c, start, end) for c in clinics]
@@ -164,8 +171,9 @@ def dashboard(request):
         "grand_fmt": format_rupees(grand),
         "prev_month": prev_month,
         "next_month": next_month if next_month <= today else None,
-        "can_browse_months": request.user.has_feature("history_any_range"),
+        "can_browse_months": request.user.has_feature("history_any_range") and period == "month",
         "today": today,
+        "period": period,
     })
 
 
