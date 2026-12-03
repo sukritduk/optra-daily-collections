@@ -1,4 +1,4 @@
-/* Optra Daily Collections — design tokens */
+/* Daily Collection Log — design tokens */
 :root {
   --bg: #f3f5f7; --card: #fff; --ink: #101828; --ink-2: #344054; --muted: #667085; --line: #e4e7ec; --line-2: #d0d5dd;
   --brand: #0e6b66; --brand-600: #0b5853; --brand-700: #08423f; --brand-50: #e7f3f2; --brand-100: #cde6e4; --brand-ink: #fff;
@@ -28,8 +28,7 @@ header.top { background: #fff; border-bottom: 1px solid var(--line); position: s
 .top-inner { max-width: 1180px; margin: 0 auto; padding: 10px 20px; display: flex; align-items: center; gap: 16px; }
 .brand { display: flex; align-items: center; gap: 10px; color: var(--ink); text-decoration: none; margin-right: auto; }
 .brand:hover { color: var(--ink); }
-.brand-mark { flex: 0 0 auto; width: 34px; height: 34px; border-radius: 10px; background: linear-gradient(140deg, #13897f, var(--brand-700)); position: relative; box-shadow: inset 0 -2px 0 rgba(0,0,0,.15); }
-.brand-mark::after { content: ""; position: absolute; inset: 9px; border: 3px solid #fff; border-radius: 50%; }
+.brand-mark { flex: 0 0 auto; width: 34px; height: 34px; border-radius: 9px; display: block; }
 .brand-text { white-space: nowrap; display: flex; flex-direction: column; line-height: 1.1; }
 .brand-text strong { font-size: 1.02rem; letter-spacing: -.01em; }
 .brand-text span { font-size: .75rem; color: var(--muted); font-weight: 500; }
@@ -224,7 +223,6 @@ body.signed-out header.top { background: transparent; border: 0; position: stati
 body.signed-out .top-inner { justify-content: center; padding-top: 36px; }
 body.signed-out .brand { margin: 0; }
 body.signed-out .brand-mark { width: 42px; height: 42px; border-radius: 12px; }
-body.signed-out .brand-mark::after { inset: 11px; }
 body.signed-out .brand-text strong { font-size: 1.2rem; }
 body.signed-out .narrow { margin-top: 18px; padding: 28px; box-shadow: var(--shadow-lg); }
 
@@ -260,7 +258,7 @@ body.signed-out .narrow { margin-top: 18px; padding: 28px; box-shadow: var(--sha
   .money-row { grid-template-columns: 1fr 150px; }
   .money-row.total-row { margin: 8px -16px -16px; padding: 14px 16px; }
   .counts { grid-template-columns: repeat(2, 1fr); gap: 8px; }
-  .brand-text span { display: none; }
+  .brand-text strong { font-size: .98rem; }
   .big-number { font-size: 1.75rem; }
   .grid { grid-template-columns: 1fr; }
   th, td { padding: 9px 8px; }

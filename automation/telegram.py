@@ -82,7 +82,7 @@ def process_updates(cfg):
             continue
         code = text[len("/start"):].strip()
         if not code:
-            send(token, chat["id"], "Hello! To link this chat, use the link button on your account page in the Optra app.")
+            send(token, chat["id"], "Hello! To link this chat, use the link button on your account page in the Daily Collection Log app.")
             continue
         cutoff = timezone.now() - timedelta(hours=1)
         link = TelegramLink.objects.filter(link_code=code, code_created_at__gte=cutoff).select_related("user").first()
