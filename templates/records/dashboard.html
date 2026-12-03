@@ -25,6 +25,18 @@
       {% else %}<a class="missing" href="{% url 'records:entry_new' s.clinic.id d.date|date:'Y-m-d' %}"><span class="dw">{{ d.date|date:"D" }}</span><span class="dn">{{ d.date|date:"j" }}</span><span class="ds">+ Add</span></a>{% endif %}
     {% endfor %}
   </div>
+  {% if s.therapists_today %}
+  <div class="tday">
+    <div class="muted small">Therapists today{% if s.clinic.has_roster %} · rows they send are filled in for you{% endif %}</div>
+    <ul>
+      {% for x in s.therapists_today %}
+      <li class="{% if x.report %}sent{% else %}waiting{% endif %}"><span>{{ x.therapist.name }}</span>
+        {% if x.report %}<span>{% if x.report.total %}{{ x.report.total }} session{{ x.report.total|pluralize }}{% if x.report.status != "present" %} · {% endif %}{% endif %}{% if x.report.status != "present" %}{{ x.report.get_status_display }}{% endif %} ✓</span>
+        {% else %}<span>not sent</span>{% endif %}</li>
+      {% endfor %}
+    </ul>
+  </div>
+  {% endif %}
   <div class="grid" style="margin-top:14px">
     <div class="collected">
       <div class="label">Collected · {{ s.entry_count }} day{{ s.entry_count|pluralize }}</div>

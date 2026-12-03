@@ -14,9 +14,9 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
 <link rel="icon" type="image/png" href="{% static 'icons/favicon-48.png' %}">
-<link rel="stylesheet" href="{% static 'app.css' %}?v=4">
+<link rel="stylesheet" href="{% static 'app.css' %}?v=5">
 </head>
-<body class="{% if user.is_authenticated and user.is_verified %}signed-in{% else %}signed-out{% endif %}">
+<body class="{% if user.is_authenticated and user.is_verified %}signed-in{% else %}signed-out{% endif %}{% if user.is_therapist %} no-tabbar{% endif %}">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <defs>
     <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></symbol>
@@ -51,9 +51,13 @@
     <label for="nav-toggle" class="nav-button" aria-label="Menu"><svg class="ic"><use href="#i-menu"/></svg></label>
     <nav class="main-nav">
       {% with p=request.resolver_match.url_name %}
+      {% if user.is_therapist %}
+      <a href="{% url 'records:therapist_home' %}" class="active"><svg class="ic"><use href="#i-physio"/></svg>My day</a>
+      {% else %}
       <a href="{% url 'records:dashboard' %}" class="{% if p == 'dashboard' %}active{% endif %}"><svg class="ic"><use href="#i-home"/></svg>Dashboard</a>
+      {% endif %}
       {% if can.submit_entry %}<a href="{% url 'records:entry_start' %}" class="{% if p == 'entry_start' or p == 'entry_new' %}active{% endif %}"><svg class="ic"><use href="#i-plus"/></svg>New entry</a>{% endif %}
-      <a href="{% url 'records:entry_list' %}" class="{% if p == 'entry_list' or p == 'entry_detail' %}active{% endif %}"><svg class="ic"><use href="#i-list"/></svg>Past entries</a>
+      {% if can.view_dashboard %}<a href="{% url 'records:entry_list' %}" class="{% if p == 'entry_list' or p == 'entry_detail' %}active{% endif %}"><svg class="ic"><use href="#i-list"/></svg>Past entries</a>{% endif %}
       {% if can.mark_checked %}<a href="{% url 'records:unchecked' %}" class="{% if p == 'unchecked' %}active{% endif %}"><svg class="ic"><use href="#i-check"/></svg>To check</a>{% endif %}
       {% if can.reports %}<a href="{% url 'records:report_therapists' %}" class="{% if p == 'report_therapists' or p == 'report_leave' %}active{% endif %}"><svg class="ic"><use href="#i-chart"/></svg>Reports</a>{% endif %}
       {% if can.export %}<a href="{% url 'records:export' %}" class="{% if p == 'export' %}active{% endif %}"><svg class="ic"><use href="#i-download"/></svg>Download</a>{% endif %}
@@ -75,7 +79,7 @@
   {% for m in messages %}<div class="msg {{ m.tags }}">{{ m }}</div>{% endfor %}
   {% block content %}{% endblock %}
 </main>
-{% if user.is_authenticated and user.is_verified %}
+{% if user.is_authenticated and user.is_verified and not user.is_therapist %}
 {% with p=request.resolver_match.url_name %}
 <nav class="tabbar no-print" aria-label="Quick links">
   <a href="{% url 'records:dashboard' %}" class="{% if p == 'dashboard' %}active{% endif %}"><svg class="ic"><use href="#i-home"/></svg><span>Home</span></a>

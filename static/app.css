@@ -286,3 +286,27 @@ code { background: #f2f4f7; border: 1px solid var(--line); border-radius: 6px; p
 .order-col { width: 1%; white-space: nowrap; }
 .order-btns { display: flex; gap: 4px; margin: 0; }
 .order-btns .btn.small { width: 34px; min-height: 34px; padding: 0; font-size: 1rem; }
+
+/* ---------- therapist logins ---------- */
+body.no-tabbar { --tabbar-h: 0px; }
+.therapist-locked { background: var(--ok-bg); border-color: var(--ok-line); }
+.therapist-locked .locked-line { margin: 8px 0 0; font-size: .95rem; }
+.tday { margin-top: 12px; }
+.tday ul { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.tday li { display: inline-flex; gap: 8px; align-items: center; padding: 5px 10px; border-radius: 999px; font-size: .82rem; border: 1px solid var(--line); background: #f9fafb; }
+.tday li span:first-child { font-weight: 600; }
+.tday li.sent { background: var(--ok-bg); border-color: var(--ok-line); color: var(--ok); }
+.tday li.waiting span:last-child { color: var(--muted); }
+.daycard .head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.daycard .head h2 { margin: 0; font-size: 1.1rem; }
+.status-choices { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin-top: 6px; }
+.status-choices label { font-weight: 500; display: flex; gap: 10px; align-items: center; padding: 12px; border: 1px solid var(--line); border-radius: 10px; margin: 0; cursor: pointer; background: #fff; }
+.status-choices label:has(input:checked) { border-color: var(--brand); background: var(--brand-50); }
+.daycard .counts.off { opacity: .4; pointer-events: none; }
+.record-line { font-size: 1rem; margin: 8px 0 0; }
+.leave-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 6px 0 14px; }
+.leave-stats div { background: var(--brand-50); border-radius: 12px; padding: 12px; text-align: center; }
+.leave-stats strong { display: block; font-size: 1.6rem; color: var(--brand-700); line-height: 1.2; }
+.leave-stats span { font-size: .78rem; color: var(--ink-2); font-weight: 600; }
+.leave-list { list-style: none; margin: 0; padding: 0; }
+.leave-list li { display: flex; justify-content: space-between; padding: 9px 0; border-top: 1px solid var(--line); font-size: .92rem; }

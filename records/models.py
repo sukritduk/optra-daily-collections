@@ -206,6 +206,9 @@ class SessionRow(models.Model):
     home = models.PositiveSmallIntegerField("Home visit", default=0)
     group = models.PositiveSmallIntegerField("Group", default=0)
     status = models.CharField(max_length=20, choices=DayStatus.choices, default=DayStatus.PRESENT)
+    from_therapist = models.BooleanField(
+        default=False, help_text="Filled in by the therapist from their own login, not by reception."
+    )
 
     class Meta:
         unique_together = [("entry", "therapist")]
@@ -214,6 +217,46 @@ class SessionRow(models.Model):
     @property
     def total(self):
         return self.s30 + self.s60 + self.home + self.group
+
+
+# What a therapist may choose for their own day (NCNS is reception's call).
+THERAPIST_STATUSES = [DayStatus.PRESENT, DayStatus.HALF_DAY, DayStatus.LEAVE, DayStatus.WEEK_OFF, DayStatus.NO_PATIENTS]
+
+
+class TherapistDay(models.Model):
+    """A therapist's own report of their day, sent from their login.
+
+    It can arrive before reception submits the clinic's daily entry. When the
+    entry is saved, these values are copied into its session rows and
+    reception cannot change them (only an admin can).
+    """
+
+    therapist = models.ForeignKey(Therapist, on_delete=models.PROTECT, related_name="own_days")
+    clinic = models.ForeignKey(Clinic, on_delete=models.PROTECT, related_name="therapist_days")
+    date = models.DateField(db_index=True)
+    s30 = models.PositiveSmallIntegerField("30 min", default=0)
+    s60 = models.PositiveSmallIntegerField("60 min", default=0)
+    home = models.PositiveSmallIntegerField("Home visit", default=0)
+    group = models.PositiveSmallIntegerField("Group", default=0)
+    status = models.CharField(max_length=20, choices=DayStatus.choices, default=DayStatus.PRESENT)
+    submitted_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
+    submitted_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        ordering = ["-date", "therapist__sort_order"]
+        constraints = [
+            models.UniqueConstraint(fields=["therapist", "date"], name="one_report_per_therapist_per_day")
+        ]
+
+    def __str__(self):
+        return f"{self.therapist.name} {self.date:%d %b %Y}"
+
+    @property
+    def total(self):
+        return self.s30 + self.s60 + self.home + self.group
+
+    def counts(self):
+        return {k: getattr(self, k) for k in ("s30", "s60", "home", "group")}
 
 
 def attachment_path(instance, filename):

@@ -12,12 +12,18 @@
     <div class="grid" style="gap:10px"><div><label for="fn">First name</label><input type="text" id="fn" name="first_name" value="{% if post.first_name %}{{ post.first_name }}{% else %}{{ target.first_name }}{% endif %}"></div>
     <div><label for="ln">Last name</label><input type="text" id="ln" name="last_name" value="{% if post.last_name %}{{ post.last_name }}{% else %}{{ target.last_name }}{% endif %}"></div></div>
     <label for="role">Role</label>
-    <select id="role" name="role">{% for v, l in roles %}<option value="{{ v }}" {% if target.role == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
-    <div class="{% if errors.clinics %}has-error{% endif %}"><label>Clinics</label>
+    <select id="role" name="role">{% for v, l in roles %}<option value="{{ v }}" {% if chosen_role == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+    <div id="therapist-box" class="{% if errors.therapist %}has-error{% endif %}"><label for="therapist">Which therapist is this login for?</label>
+      <select id="therapist" name="therapist"><option value="">Choose…</option>
+        {% for t in therapists %}<option value="{{ t.id }}" {% if chosen_therapist == t.id|stringformat:"s" %}selected{% endif %}>{{ t.name }}</option>{% endfor %}</select>
+      <p class="muted small">A therapist login only shows their own page: today's and yesterday's sessions and leave, and their leave for the last 60 days. No collections, no other therapists.</p>
+      {% if errors.therapist %}<div class="field-error">{{ errors.therapist }}</div>{% endif %}</div>
+    <div id="clinics-box" class="{% if errors.clinics %}has-error{% endif %}"><label>Clinics</label>
       {% for c in clinics %}<label style="font-weight:400"><input type="checkbox" name="clinics" value="{{ c.id }}" {% if c.id in target_clinic_ids %}checked{% endif %}> {{ c.name }}</label>{% endfor %}
       {% if errors.clinics %}<div class="field-error">{{ errors.clinics }}</div>{% endif %}</div>
     {% if target %}<label style="font-weight:400"><input type="checkbox" name="is_active" {% if target.is_active %}checked{% endif %}> Can sign in (untick to deactivate; their name stays on past entries)</label>{% endif %}
     {% if feature_rows %}
+    <div id="features-box">
     <h2>Features</h2>
     <p class="muted small">"Role default" follows the role chosen above.</p>
     <table>
@@ -30,8 +36,21 @@
         </select></td></tr>
       {% endfor %}
     </table>
+    </div>
     {% endif %}
     <p><button class="btn" type="submit">{% if target %}Save{% else %}Create login{% endif %}</button> <a href="{% url 'accounts:users' %}">Cancel</a></p>
   </form>
 </div>
 {% endblock %}
+{% block scripts %}<script>
+(function () {
+  var role = document.getElementById("role");
+  function sync() {
+    var t = role.value === "therapist";
+    document.getElementById("therapist-box").hidden = !t;
+    document.getElementById("clinics-box").hidden = t;
+    var f = document.getElementById("features-box"); if (f) f.hidden = t;
+  }
+  role.addEventListener("change", sync); sync();
+})();
+</script>{% endblock %}

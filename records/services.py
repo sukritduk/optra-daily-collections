@@ -17,7 +17,7 @@ try:
 except ImportError:  # pragma: no cover
     pass
 
-from .models import ZERO_DAY_STATUSES, Attachment, DayStatus, Therapist
+from .models import THERAPIST_STATUSES, ZERO_DAY_STATUSES, Attachment, DayStatus, SessionRow, Therapist, TherapistDay
 
 MAX_AMOUNT_PAISE = 10_000_000 * 100  # one crore rupees, a sanity limit per method per day
 
@@ -135,8 +135,18 @@ def therapists_for_form(clinic, day, extra_ids=()):
     return base + extra
 
 
-def parse_entry(post, files, clinic, day, existing=None):
-    """Validate a submitted daily entry form. Nothing is saved here."""
+def therapist_reports_for(clinic, day):
+    """{therapist_id: TherapistDay} the therapists sent themselves for this clinic and day."""
+    return {d.therapist_id: d for d in TherapistDay.objects.filter(clinic=clinic, date=day).select_related("therapist")}
+
+
+def parse_entry(post, files, clinic, day, existing=None, locked=None):
+    """Validate a submitted daily entry form. Nothing is saved here.
+
+    `locked` is {therapist_id: TherapistDay}: those rows come from the
+    therapist's own report and whatever the form says for them is ignored.
+    """
+    locked = locked or {}
     result = ParsedEntry()
     result.note = (post.get("note") or "").strip()[:2000]
 
@@ -147,8 +157,12 @@ def parse_entry(post, files, clinic, day, existing=None):
         else:
             result.payments[method] = paise
 
-    extra_ids = [int(x) for x in post.getlist("extra_therapist") if str(x).isdigit()]
+    extra_ids = [int(x) for x in post.getlist("extra_therapist") if str(x).isdigit()] + list(locked)
     for t in therapists_for_form(clinic, day, extra_ids):
+        if t.id in locked:
+            rep = locked[t.id]
+            result.sessions.append({"therapist": t, **rep.counts(), "status": rep.status, "from_therapist": True})
+            continue
         row = {"therapist": t}
         for key, _label, cap_attr in SESSION_FIELDS:
             n, err = parse_count(post.get(f"{key}_{t.id}"), getattr(clinic, cap_attr))
@@ -191,6 +205,70 @@ def parse_entry(post, files, clinic, day, existing=None):
         if uploaded:
             result.files[atype] = uploaded
     return result
+
+
+# --- therapist's own reports -------------------------------------------------
+
+def therapist_dates(today=None):
+    """A therapist may report today and yesterday only."""
+    today = today or timezone.localdate()
+    return [today, today - timedelta(days=1)]
+
+
+def therapist_clinic(therapist):
+    return therapist.clinics.filter(active=True).order_by("-has_roster", "name").first()
+
+
+def parse_therapist_day(post, clinic):
+    """Validate the therapist's own form. Returns (values, errors)."""
+    values, errors = {}, {}
+    for key, _label, cap_attr in SESSION_FIELDS:
+        n, err = parse_count(post.get(key), getattr(clinic, cap_attr))
+        if err:
+            errors[key] = err
+        values[key] = n or 0
+    status = post.get("status") or ""
+    if status not in [s.value for s in THERAPIST_STATUSES]:
+        errors["status"] = "Choose how your day was."
+        return values, errors
+    total = sum(values[k] for k in ("s30", "s60", "home", "group"))
+    if status in (DayStatus.LEAVE, DayStatus.WEEK_OFF, DayStatus.NO_PATIENTS) and total:
+        errors["status"] = f"You chose {DayStatus(status).label}, so sessions must be 0."
+    if status == DayStatus.PRESENT and total == 0 and not errors:
+        errors["status"] = "No sessions entered. Enter your sessions, or choose Present, no patients."
+    values["status"] = status
+    return values, errors
+
+
+def day_record(therapist, day):
+    """What is on record for this therapist and day, wherever it came from.
+
+    Returns a dict (status, counts, source, when) or None. The clinic's
+    daily entry wins, because an admin may have corrected it there.
+    """
+    row = (SessionRow.objects.filter(therapist=therapist, entry__date=day)
+           .select_related("entry").first())
+    if row:
+        return {"status": row.status, "status_label": row.get_status_display(), "total": row.total,
+                "s30": row.s30, "s60": row.s60, "home": row.home, "group": row.group,
+                "by_therapist": row.from_therapist, "when": None}
+    rep = TherapistDay.objects.filter(therapist=therapist, date=day).first()
+    if rep:
+        return {"status": rep.status, "status_label": rep.get_status_display(), "total": rep.total,
+                **rep.counts(), "by_therapist": True, "when": rep.submitted_at}
+    return None
+
+
+def leave_days(therapist, start, end):
+    """[(date, status)] for leave, half-day and week-off between two dates, newest first."""
+    wanted = [DayStatus.LEAVE, DayStatus.HALF_DAY, DayStatus.WEEK_OFF]
+    out = {}
+    for d, st in TherapistDay.objects.filter(therapist=therapist, date__gte=start, date__lte=end).values_list("date", "status"):
+        out[d] = st
+    # The clinic's entry wins over the therapist's own report.
+    for d, st in SessionRow.objects.filter(therapist=therapist, entry__date__gte=start, entry__date__lte=end).values_list("entry__date", "status"):
+        out[d] = st
+    return sorted(((d, st) for d, st in out.items() if st in wanted), reverse=True)
 
 
 # --- attachments -----------------------------------------------------------
