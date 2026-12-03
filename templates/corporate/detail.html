@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}{{ corporate.name }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>{{ corporate.name }}</h1>
+  <div>
+    {% if can.manage_corporates %}<a class="btn secondary" href="{% url 'corporate:log_new' corporate.id %}">Add a log</a>
+    <a class="btn secondary" href="{% url 'corporate:settings' corporate.id %}">Settings</a>{% endif %}
+  </div>
+</div>
+<p class="subtitle">Visit days: {{ corporate.roster_label }} · Physios: {% for t in physios %}{{ t.name }}{% if not forloop.last %}, {% endif %}{% empty %}none assigned{% endfor %}</p>
+<form method="get" class="card inline-form no-print">
+  <div><label for="from">From</label><input type="date" id="from" name="from" value="{{ start|date:'Y-m-d' }}"></div>
+  <div><label for="to">To</label><input type="date" id="to" name="to" value="{{ end|date:'Y-m-d' }}"></div>
+  <div style="flex:0 0 auto"><button class="btn" type="submit">Show</button></div>
+  <div style="flex:0 0 auto"><button class="btn secondary" type="submit" name="format" value="xlsx"><svg class="ic"><use href="#i-download"/></svg>Excel</button></div>
+</form>
+{% if missing %}<div class="msg warning">No log for {{ missing|length }} visit day{{ missing|length|pluralize }}: {% for d in missing %}{{ d|date:"D j M" }}{% if not forloop.last %}, {% endif %}{% endfor %}.</div>{% endif %}
+<div class="card table-wrap">
+  <p class="muted small" style="margin-top:0">{{ start|date:"j M" }} to {{ end|date:"j M Y" }}: {{ visits }} visit{{ visits|pluralize }} logged.</p>
+  <table>
+    <tr><th>Date</th><th>Physio</th>{% for k, label, kind in cols %}<th {% if kind == "number" %}class="num"{% endif %}>{{ label }}</th>{% endfor %}<th>Note</th>{% if can.manage_corporates %}<th></th>{% endif %}</tr>
+    {% for r in rows %}
+    <tr>
+      <td style="white-space:nowrap">{{ r.log.date|date:"D j M" }}</td>
+      <td>{{ r.log.therapist.name }}{% if not r.log.from_physio %} <span class="pill" title="Added by {{ r.log.submitted_by }}">admin</span>{% endif %}{% if r.log.updated_at %} <span class="pill" title="Changed by {{ r.log.updated_by }} on {{ r.log.updated_at|date:'j M, g:i A' }}">edited</span>{% endif %}</td>
+      {% if r.log.visited %}
+        {% for c in r.cells %}<td {% if c.num %}class="num"{% endif %}>{% if c.num %}{{ c.v|default:"0" }}{% else %}{{ c.v }}{% endif %}</td>{% endfor %}
+      {% else %}
+        <td colspan="{{ cols|length }}"><span class="pill warn">Did not visit</span></td>
+      {% endif %}
+      <td>{{ r.log.note }}</td>
+      {% if can.manage_corporates %}<td style="white-space:nowrap"><a href="{% url 'corporate:log_edit' r.log.id %}">Edit</a> · <a href="{% url 'corporate:log_delete' r.log.id %}">Delete</a></td>{% endif %}
+    </tr>
+    {% empty %}<tr><td colspan="{{ cols|length|add:4 }}" class="muted">No logs in this period.</td></tr>{% endfor %}
+    {% if rows %}<tr class="total"><td colspan="2">Total</td>{% for t in totals %}<td class="num">{{ t }}</td>{% endfor %}<td colspan="2"></td></tr>{% endif %}
+  </table>
+</div>
+{% endblock %}

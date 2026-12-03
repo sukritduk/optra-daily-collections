@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block title %}{{ c.name }} settings{% endblock %}
+{% block content %}
+<div class="page-head"><h1>{{ c.name }}: settings</h1><a class="btn secondary" href="{% url 'corporate:detail' c.id %}">Open log</a></div>
+
+<div class="grid-2" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:18px">
+<div>
+  <div class="card">
+    <h2 class="card-title">Name</h2>
+    <form method="post" class="inline-form" style="padding:0;border:0;box-shadow:none;margin:0">{% csrf_token %}<input type="hidden" name="action" value="rename">
+      <div><input type="text" name="name" value="{{ c.name }}" maxlength="120" aria-label="Name"></div>
+      <div style="flex:0 0 auto"><button class="btn secondary">Save</button></div>
+    </form>
+  </div>
+
+  <div class="card">
+    <h2 class="card-title">Visit days</h2>
+    <p class="muted small" style="margin-top:-8px">On these days the assigned physios see the {{ c.name }} boxes on their page, and the Telegram report includes this corporate.</p>
+    <form method="post">{% csrf_token %}<input type="hidden" name="action" value="days">
+      <div class="days-pick">{% for d, label in weekdays %}<label><input type="checkbox" name="days" value="{{ d }}" {% if d in chosen_days %}checked{% endif %}> {{ label }}</label>{% endfor %}</div>
+      <button class="btn secondary">Save visit days</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <h2 class="card-title">Physios</h2>
+    <table>
+      {% for t in assigned %}
+      <tr><td><strong>{{ t.name }}</strong><div class="muted small">{% for k in t.clinics.all %}{{ k.name }}{% if not forloop.last %}, {% endif %}{% empty %}Corporate only{% endfor %} · {% if t.login %}login: {{ t.login.username }}{% elif can.manage_users %}<a href="{% url 'accounts:user_new' %}?role=therapist&amp;therapist={{ t.id }}">Create login</a>{% else %}no login{% endif %}</div></td>
+        <td style="text-align:right"><form method="post">{% csrf_token %}<input type="hidden" name="action" value="unassign"><input type="hidden" name="therapist" value="{{ t.id }}"><button class="btn secondary small">Unassign</button></form></td></tr>
+      {% empty %}<tr><td class="muted">Nobody assigned yet.</td></tr>{% endfor %}
+    </table>
+    {% if others %}
+    <form method="post" class="inline-form" style="padding:0;border:0;box-shadow:none;margin:14px 0 0">{% csrf_token %}<input type="hidden" name="action" value="assign">
+      <div><label for="assign">Assign a physio</label><select id="assign" name="therapist">{% for t in others %}<option value="{{ t.id }}">{{ t.name }}{% with cl=t.clinics.all %}{% if cl %} ({{ cl.0.name }}){% else %} (corporate only){% endif %}{% endwith %}</option>{% endfor %}</select></div>
+      <div style="flex:0 0 auto"><button class="btn secondary">Assign</button></div>
+    </form>
+    {% endif %}
+    <form method="post" class="inline-form" style="padding:0;border:0;box-shadow:none;margin:14px 0 0">{% csrf_token %}<input type="hidden" name="action" value="new_physio">
+      <div><label for="pn">New corporate-only physio</label><input type="text" id="pn" name="physio_name" maxlength="120" placeholder="Dr. …"></div>
+      <div style="flex:0 0 auto"><button class="btn secondary">Add and assign</button></div>
+    </form>
+    <p class="muted small">A corporate-only physio is not on any clinic's daily form. Give them a login so they can send their log.</p>
+  </div>
+</div>
+
+<div>
+  <div class="card">
+    <h2 class="card-title">Log boxes</h2>
+    <p class="muted small" style="margin-top:-8px">What the physio fills in, in this order. Number boxes left empty count as 0.</p>
+    <table>
+      {% for f in fields %}
+      <tr>
+        <td class="order-col"><form method="post" class="order-btns">{% csrf_token %}<input type="hidden" name="field" value="{{ f.id }}">
+          <button class="btn secondary small" name="action" value="field_up" aria-label="Move {{ f.label }} up" {% if forloop.first %}disabled{% endif %}>↑</button>
+          <button class="btn secondary small" name="action" value="field_down" aria-label="Move {{ f.label }} down" {% if forloop.last %}disabled{% endif %}>↓</button></form></td>
+        <td><form method="post" class="inline-form" style="padding:0;border:0;box-shadow:none;margin:0;gap:6px">{% csrf_token %}<input type="hidden" name="field" value="{{ f.id }}">
+          <div><input type="text" name="label" value="{{ f.label }}" maxlength="80" aria-label="Box name"></div>
+          <div style="flex:0 0 auto"><select name="kind" aria-label="Type">{% for v, l in kinds %}<option value="{{ v }}" {% if f.kind == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+          <div style="flex:0 0 auto"><button class="btn secondary small" name="action" value="field_rename">Save</button>
+          <button class="btn secondary danger-outline small" name="action" value="field_remove">Remove</button></div>
+        </form></td>
+      </tr>
+      {% empty %}<tr><td class="muted">No boxes. Add one below.</td></tr>{% endfor %}
+    </table>
+    <form method="post" class="inline-form" style="padding:0;border:0;box-shadow:none;margin:14px 0 0">{% csrf_token %}<input type="hidden" name="action" value="field_add">
+      <div><label for="nl">Add a box</label><input type="text" id="nl" name="label" maxlength="80" placeholder="e.g. Workshop attendees"></div>
+      <div style="flex:0 0 auto"><label for="nk">Type</label><select id="nk" name="kind">{% for v, l in kinds %}<option value="{{ v }}">{{ l }}</option>{% endfor %}</select></div>
+      <div style="flex:0 0 auto"><button class="btn secondary">Add</button></div>
+    </form>
+  </div>
+
+  <div class="card">
+    <h2 class="card-title">Delete corporate</h2>
+    <p class="muted small" style="margin-top:-8px">{% if log_count %}{{ log_count }} log{{ log_count|pluralize }} would be deleted with it.{% else %}No logs yet.{% endif %}</p>
+    <a class="btn secondary danger-outline" href="{% url 'corporate:delete' c.id %}">Delete {{ c.name }}…</a>
+  </div>
+</div>
+</div>
+{% endblock %}

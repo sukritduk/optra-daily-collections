@@ -2,9 +2,10 @@
 {% block title %}My day{% endblock %}
 {% block content %}
 <h1>{{ therapist.name }}</h1>
-<p class="subtitle">{% if clinic %}{{ clinic.name }}{% endif %}</p>
+<p class="subtitle">{% if clinic %}{{ clinic.name }}{% endif %}{% for k in cards.0.corporates %}{% if clinic or not forloop.first %} · {% endif %}{{ k.c.name }}{% endfor %}</p>
 
 {% for c in cards %}
+{% if clinic %}
 <div class="card daycard">
   <div class="head"><h2>{% if forloop.first %}Today{% else %}Yesterday{% endif %}</h2><span class="muted">{{ c.day|date:"l, j M" }}</span></div>
   {% if c.record %}
@@ -37,8 +38,25 @@
   </form>
   {% endif %}
 </div>
+{% endif %}
+{% with when=forloop.first|yesno:"Today,Yesterday" %}
+{% for k in c.corporates %}
+{% if k.log or k.rostered or k.open %}
+<div class="card daycard corp-card">
+  <div class="head"><h2><svg class="ic"><use href="#i-building"/></svg>{{ k.c.name }}</h2><span class="muted">{{ when }}, {{ k.day|date:"D j M" }}</span></div>
+  {% include "corporate/_physio_log.html" %}
+</div>
+{% else %}
+<details class="card extra-visit">
+  <summary>Visited <strong>{{ k.c.name }}</strong> {{ when|lower }} ({{ k.day|date:"D j M" }})? Not a usual visit day. Tap to log it.</summary>
+  {% include "corporate/_physio_log.html" %}
+</details>
+{% endif %}
+{% endfor %}
+{% endwith %}
 {% endfor %}
 
+{% if clinic %}
 <div class="card">
   <h2 class="card-title"><svg class="ic"><use href="#i-list"/></svg>My leave, last {{ window }} days</h2>
   <p class="muted small" style="margin-top:-8px">{{ since|date:"j M Y" }} to today</p>
@@ -54,9 +72,26 @@
   <p class="muted small">Leave taken: {{ counts.leave_total|floatformat:"-1" }} day{{ counts.leave_total|pluralize }} (a half day counts as ½).</p>
   {% else %}<p class="muted">No leave or week-offs in this period.</p>{% endif %}
 </div>
+{% endif %}
+{% if not clinic and not cards.0.corporates and not cards.1.corporates %}
+<div class="card"><p class="muted">You are not assigned to a clinic or a corporate yet. Please ask an admin.</p></div>
+{% endif %}
 {% endblock %}
 {% block scripts %}
 <script>
+// Corporate log: "Did not visit" hides the boxes and asks for the reason.
+document.querySelectorAll("form.cform").forEach(function (f) {
+  function sync() {
+    var no = f.querySelector('input[name="visited"][value="no"]');
+    var off = no && no.checked;
+    f.querySelector(".corp-fields").hidden = !!off;
+    var lab = f.querySelector(".note-label");
+    if (lab) lab.textContent = off ? "Why was there no visit?" : "Note (optional)";
+  }
+  f.addEventListener("change", sync);
+  sync();
+  f.addEventListener("submit", function () { var b = f.querySelector("button[type=submit]"); if (b) b.disabled = true; });
+});
 // Leave, Week-off and "no patients" mean no sessions: grey out the counts.
 document.querySelectorAll("form.tform").forEach(function (f) {
   function sync() {

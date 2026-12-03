@@ -33,17 +33,38 @@ def _day_card(therapist, clinic, day, post=None, errors=None):
     }
 
 
+def _corporate_cards(therapist, day, corp_post=None):
+    """Corporate log forms for this day: roster corporates first, then the
+    physio's other corporates folded away for an extra visit."""
+    from corporate.models import CorporateLog
+    from corporate.services import corporates_for
+    from corporate.views import _form_ctx
+
+    sent = {l.corporate_id: l for l in CorporateLog.objects.filter(therapist=therapist, date=day)}
+    out = []
+    for c in corporates_for(therapist):
+        mine = corp_post and corp_post[0] == c.id and corp_post[1] == day
+        card = {"c": c, "day": day, "log": sent.get(c.id), "rostered": c.visits_on(day), "open": bool(mine)}
+        if card["log"] is None:
+            card.update(_form_ctx(c, corp_post[2], corp_post[3]) if mine else _form_ctx(c))
+        out.append(card)
+    out.sort(key=lambda x: (not (x["rostered"] or x["log"]), x["c"].name.lower()))
+    return out
+
+
 @feature_required("therapist_self")
-def therapist_home(request, post_day=None, post=None, errors=None):
+def therapist_home(request, post_day=None, post=None, errors=None, corp_post=None):
     therapist = request.user.therapist
     clinic = therapist_clinic(therapist)
     today = timezone.localdate()
     cards = []
     for day in therapist_dates(today):
         if post_day == day:
-            cards.append(_day_card(therapist, clinic, day, post, errors))
+            card = _day_card(therapist, clinic, day, post, errors)
         else:
-            cards.append(_day_card(therapist, clinic, day))
+            card = _day_card(therapist, clinic, day)
+        card["corporates"] = _corporate_cards(therapist, day, corp_post)
+        cards.append(card)
     start = today - timedelta(days=LEAVE_WINDOW_DAYS - 1)
     days = leave_days(therapist, start, today)
     counts = {
@@ -57,7 +78,7 @@ def therapist_home(request, post_day=None, post=None, errors=None):
         "statuses": [(s.value, s.label) for s in THERAPIST_STATUSES],
         "leave": [{"date": d, "status": s, "label": DayStatus(s).label} for d, s in days],
         "counts": counts, "since": start, "window": LEAVE_WINDOW_DAYS,
-    }, status=400 if errors else 200)
+    }, status=400 if (errors or corp_post) else 200)
 
 
 @require_POST

@@ -44,6 +44,7 @@ INSTALLED_APPS = [
     "accounts",
     "records",
     "automation",
+    "corporate",
 ]
 
 MIDDLEWARE = [
@@ -72,6 +73,7 @@ TEMPLATES = [
                 "django.contrib.messages.context_processors.messages",
                 "accounts.context_processors.features",
                 "automation.context_processors.banners",
+                "corporate.context_processors.corporate_menu",
             ],
         },
     },

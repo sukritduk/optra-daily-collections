@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Corporate log{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Corporate log</h1>{% if can.manage_corporates %}<a class="btn secondary" href="{% url 'corporate:manage' %}">Manage corporates</a>{% endif %}</div>
+<p class="subtitle">Visiting physios' logs from corporate offices. These stay off the main dashboard.</p>
+{% if rows %}
+<div class="corp-list">
+  {% for r in rows %}
+  <div class="card">
+    <h2><a href="{% url 'corporate:detail' r.c.id %}">{{ r.c.name }}</a>{% if r.today %} <span class="pill corp">Visit today</span>{% endif %}</h2>
+    <div class="muted small">Visit days: {{ r.c.roster_label }}</div>
+    <div class="small">Physios: {% for t in r.physios %}{{ t.name }}{% if not forloop.last %}, {% endif %}{% empty %}<span class="muted">none assigned</span>{% endfor %}</div>
+    <div class="small">Visits this month: <strong>{{ r.month }}</strong> · Last log: {% if r.last %}{{ r.last|date:"D j M" }}{% else %}<span class="muted">none yet</span>{% endif %}</div>
+    {% if r.missing %}<div class="small"><span class="pill warn">No log</span> {% for d in r.missing %}{{ d|date:"j M" }}{% if not forloop.last %}, {% endif %}{% endfor %}</div>{% endif %}
+    <p style="margin:6px 0 0"><a class="btn secondary small" href="{% url 'corporate:detail' r.c.id %}">Open log</a></p>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="card"><p class="muted">No corporates yet.{% if can.manage_corporates %} <a href="{% url 'corporate:manage' %}">Add the first one</a>.{% endif %}</p></div>
+{% endif %}
+{% endblock %}

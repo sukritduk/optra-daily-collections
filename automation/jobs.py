@@ -16,6 +16,7 @@ from django.db import models
 from django.utils import timezone
 
 from accounts.models import Role, User
+from corporate.models import CorporateLog
 from records.models import Attachment, Clinic, DailyEntry
 
 from . import telegram
@@ -64,7 +65,7 @@ def send_summary(day, cfg=None, force=False):
     sent, errors = 0, []
     for u in recipients:
         try:
-            telegram.send(cfg.telegram_token, u.telegram.chat_id, build_summary(day, _clinics_for(u)))
+            telegram.send(cfg.telegram_token, u.telegram.chat_id, build_summary(day, _clinics_for(u), corporate=u.has_feature("corporate_logs")))
             sent += 1
         except telegram.TelegramError as exc:
             errors.append(f"{u}: {exc}")
@@ -87,14 +88,19 @@ def send_corrections(cfg=None, days_back=5):
         changed = DailyEntry.objects.filter(date=slog.date).filter(
             models.Q(submitted_at__gt=after) | models.Q(updated_at__gt=after)).select_related("clinic")
         changed = list(changed)
-        if not changed:
+        corp_changed = list(CorporateLog.objects.filter(date=slog.date).filter(
+            models.Q(submitted_at__gt=after) | models.Q(updated_at__gt=after)).select_related("corporate"))
+        if not changed and not corp_changed:
             continue
         for u in telegram.summary_recipients():
-            mine = [e for e in changed if u.can_access_clinic(e.clinic)]
+            mine = [e.clinic.name for e in changed if u.can_access_clinic(e.clinic)]
+            if u.has_feature("corporate_logs"):
+                mine += [l.corporate.name for l in corp_changed]
             if not mine:
                 continue
-            names = ", ".join(sorted({e.clinic.name for e in mine}))
-            text = build_summary(slog.date, _clinics_for(u), heading=f"Correction ({names} changed)")
+            names = ", ".join(sorted(set(mine)))
+            text = build_summary(slog.date, _clinics_for(u), heading=f"Correction ({names} changed)",
+                                 corporate=u.has_feature("corporate_logs"))
             try:
                 telegram.send(cfg.telegram_token, u.telegram.chat_id, text)
             except telegram.TelegramError as exc:

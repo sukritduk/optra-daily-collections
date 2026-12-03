@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Delete {{ c.name }}{% endblock %}
+{% block content %}
+<div class="card narrow">
+  <h1>Delete {{ c.name }}?</h1>
+  {% if count %}<p>This also deletes its <strong>{{ count }} log{{ count|pluralize }}</strong>. A full copy is kept in the audit log.</p>
+  <p class="muted small">Only want to stop visits? Clear its visit days and unassign the physios instead, and the past logs stay.</p>
+  {% else %}<p>It has no logs yet.</p>{% endif %}
+  <form method="post">{% csrf_token %}
+    <label style="font-weight:400"><input type="checkbox" name="confirm" value="yes" required> Yes, delete {{ c.name }}</label>
+    <p><button class="btn danger" type="submit">Delete</button>
+    <a class="btn secondary" href="{% url 'corporate:settings' c.id %}">Cancel</a></p>
+  </form>
+</div>
+{% endblock %}

@@ -19,12 +19,16 @@ def _manageable(request):
         return qs
     # An admin with this feature only manages receptionists at their own
     # clinics, and therapist logins for therapists at those clinics.
-    return qs.filter(
+    q = (
         Q(role=Role.USER, clinics__in=me.clinics.all())
         | Q(role=Role.USER, clinics__isnull=True)
         | Q(role=Role.THERAPIST, therapist__clinics__in=me.clinics.all())
         | Q(role=Role.THERAPIST, therapist__isnull=True)
-    ).distinct()
+    )
+    if me.has_feature("manage_corporates"):
+        # Corporate-only physios belong to no clinic.
+        q |= Q(role=Role.THERAPIST, therapist__clinics__isnull=True)
+    return qs.filter(q).distinct()
 
 
 def _roles_for(me):
@@ -37,7 +41,10 @@ def _roles_for(me):
 def _linkable_therapists(me, target=None):
     """Therapists this editor may give a login to: at their clinics, without a login yet."""
     from records.models import Therapist
-    qs = Therapist.objects.filter(clinics__in=me.allowed_clinics()).distinct()
+    q = Q(clinics__in=me.allowed_clinics())
+    if me.has_feature("manage_corporates"):
+        q |= Q(clinics__isnull=True)  # corporate-only physios
+    qs = Therapist.objects.filter(q).distinct()
     taken = User.objects.filter(therapist__isnull=False)
     if target is not None:
         taken = taken.exclude(pk=target.pk)

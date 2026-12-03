@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Delete log{% endblock %}
+{% block content %}
+<div class="card narrow">
+  <h1>Delete this log?</h1>
+  <p>{{ log }}, sent by {{ log.submitted_by }}. A full copy is kept in the audit log.</p>
+  <form method="post">{% csrf_token %}
+    <label style="font-weight:400"><input type="checkbox" name="confirm" value="yes" required> Yes, delete this log</label>
+    <p><button class="btn danger" type="submit">Delete</button>
+    <a class="btn secondary" href="{% url 'corporate:detail' log.corporate_id %}">Cancel</a></p>
+  </form>
+</div>
+{% endblock %}
