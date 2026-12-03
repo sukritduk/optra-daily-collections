@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Manage corporates{% endblock %}
+{% block content %}
+<h1>Manage corporates</h1>
+<p class="subtitle">Add a corporate, then set its visit days, physios and log boxes in its settings.</p>
+<div class="card table-wrap">
+  <table>
+    <tr><th>Corporate</th><th>Visit days</th><th>Physios</th><th>Log boxes</th><th></th></tr>
+    {% for c in corporates %}
+    <tr>
+      <td><strong><a href="{% url 'corporate:detail' c.id %}">{{ c.name }}</a></strong></td>
+      <td>{{ c.roster_label }}</td>
+      <td>{% for t in c.physios.all %}{{ t.name }}{% if not forloop.last %}, {% endif %}{% empty %}<span class="muted">none</span>{% endfor %}</td>
+      <td>{% for f in c.fields.all %}{% if f.active %}{{ f.label }}{% if not forloop.last %}, {% endif %}{% endif %}{% endfor %}</td>
+      <td style="white-space:nowrap"><a class="btn secondary small" href="{% url 'corporate:settings' c.id %}">Settings</a></td>
+    </tr>
+    {% empty %}<tr><td colspan="5" class="muted">No corporates yet.</td></tr>{% endfor %}
+  </table>
+</div>
+<div class="card narrow" style="margin:0">
+  <h2 style="margin-top:0">Add a corporate</h2>
+  <form method="post">{% csrf_token %}
+    <label for="name">Name</label><input type="text" id="name" name="name" maxlength="120" required placeholder="e.g. DTICI">
+    <label>Visit days</label>
+    <div class="days-pick">{% for d, label in weekdays %}<label><input type="checkbox" name="days" value="{{ d }}"> {{ label }}</label>{% endfor %}</div>
+    <p class="muted small">It starts with the usual log boxes (New request, Scheduled, Floor assessment, Physio assessment, Physio consultation, Floor visit, Floor ergo talk). You can change them after.</p>
+    <p><button class="btn" type="submit">Add</button></p>
+  </form>
+</div>
+{% endblock %}

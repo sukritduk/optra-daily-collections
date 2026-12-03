@@ -25,7 +25,7 @@ def system(request):
     cfg = SystemSettings.load()
     today = timezone.localdate()
     from records.models import Clinic
-    preview = build_summary(today, Clinic.objects.filter(active=True).order_by("name"))
+    preview = build_summary(today, Clinic.objects.filter(active=True).order_by("name"), corporate=True)
     return render(request, "automation/system.html", {
         "cfg": cfg,
         "target": get_target(cfg),

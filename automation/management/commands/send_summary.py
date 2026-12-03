@@ -21,4 +21,4 @@ class Command(BaseCommand):
             sent, err = send_summary(day, force=True)
             self.stdout.write(f"sent to {sent}" + (f"; problems: {err}" if err else ""))
         else:
-            self.stdout.write(build_summary(day, Clinic.objects.filter(active=True).order_by("name")))
+            self.stdout.write(build_summary(day, Clinic.objects.filter(active=True).order_by("name"), corporate=True))

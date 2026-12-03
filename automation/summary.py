@@ -12,7 +12,7 @@ def clinic_block(clinic, day):
     return entry
 
 
-def build_summary(day, clinics, heading="Daily summary"):
+def build_summary(day, clinics, heading="Daily summary", corporate=False):
     """Plain-text summary for the given clinics. Totals and therapist names only, never patient data."""
     lines = [f"{heading}, {day:%a %d %b %Y}", ""]
     grand = 0
@@ -55,4 +55,7 @@ def build_summary(day, clinics, heading="Daily summary"):
         lines += ["", "⚠️ Same file used before:"] + [f"   {w}" for w in warnings]
     if notes:
         lines += ["", "Notes:"] + [f"   {n}" for n in notes]
+    if corporate:
+        from corporate.services import summary_lines
+        lines += summary_lines(day)
     return "\n".join(lines).strip()

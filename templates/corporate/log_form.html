@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}{{ corporate.name }} log{% endblock %}
+{% block content %}
+<div class="card" style="max-width:640px">
+  <h1>{% if log %}Edit {{ corporate.name }} log{% else %}Add a {{ corporate.name }} log{% endif %}</h1>
+  {% if log %}<p class="subtitle" style="margin-top:-10px">{{ log.therapist.name }}, {{ log.date|date:"D j M Y" }}</p>{% endif %}
+  <form method="post" class="cform" novalidate>{% csrf_token %}
+    {% if not log %}
+    <div class="inline-form" style="padding:0;border:0;box-shadow:none">
+      <div class="{% if errors.therapist %}has-error{% endif %}"><label for="therapist">Physio</label>
+        <select id="therapist" name="therapist"><option value="">Choose…</option>{% for t in physios %}<option value="{{ t.id }}" {% if therapist_id == t.id|stringformat:"d" %}selected{% endif %}>{{ t.name }}</option>{% endfor %}</select>
+        {% if errors.therapist %}<div class="field-error">{{ errors.therapist }}</div>{% endif %}</div>
+      <div class="{% if errors.day %}has-error{% endif %}"><label for="day">Date</label><input type="date" id="day" name="day" value="{{ day }}" max="{{ today|date:'Y-m-d' }}">
+        {% if errors.day %}<div class="field-error">{{ errors.day }}</div>{% endif %}</div>
+    </div>
+    {% endif %}
+    <div class="status-choices">
+      <label><input type="radio" name="visited" value="yes" {% if visited != "no" %}checked{% endif %}> Visited</label>
+      <label><input type="radio" name="visited" value="no" {% if visited == "no" %}checked{% endif %}> Did not visit</label>
+    </div>
+    <div class="corp-fields">
+      {% for x in cells %}
+      <div class="corp-field {% if x.f.kind == 'text' %}wide{% endif %} {% if x.error %}has-error{% endif %}">
+        <label for="{{ x.name }}">{{ x.f.label }}</label>
+        {% if x.f.kind == "number" %}<input type="number" inputmode="numeric" min="0" step="1" id="{{ x.name }}" name="{{ x.name }}" value="{{ x.value }}" placeholder="0" class="count">
+        {% else %}<input type="text" id="{{ x.name }}" name="{{ x.name }}" value="{{ x.value }}" maxlength="300">{% endif %}
+        {% if x.error %}<div class="field-error">{{ x.error }}</div>{% endif %}
+      </div>
+      {% endfor %}
+    </div>
+    <div class="{% if note_error %}has-error{% endif %}">
+      <label class="note-label" for="note">Note (optional)</label>
+      <textarea id="note" name="note" rows="2" maxlength="1000">{{ note|default:"" }}</textarea>
+      {% if note_error %}<div class="field-error">{{ note_error }}</div>{% endif %}
+    </div>
+    <p><button class="btn" type="submit">Save</button> <a class="btn secondary" href="{% url 'corporate:detail' corporate.id %}">Cancel</a></p>
+  </form>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+document.querySelectorAll("form.cform").forEach(function (f) {
+  function sync() {
+    var no = f.querySelector('input[name="visited"][value="no"]');
+    var off = no && no.checked;
+    f.querySelector(".corp-fields").hidden = !!off;
+    f.querySelector(".note-label").textContent = off ? "Why was there no visit?" : "Note (optional)";
+  }
+  f.addEventListener("change", sync); sync();
+});
+</script>
+{% endblock %}

@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
 <link rel="icon" type="image/png" href="{% static 'icons/favicon-48.png' %}">
-<link rel="stylesheet" href="{% static 'app.css' %}?v=5">
+<link rel="stylesheet" href="{% static 'app.css' %}?v=6">
 </head>
 <body class="{% if user.is_authenticated and user.is_verified %}signed-in{% else %}signed-out{% endif %}{% if user.is_therapist %} no-tabbar{% endif %}">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -33,6 +33,7 @@
     <symbol id="i-out" viewBox="0 0 24 24"><path d="M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 16l-4-4 4-4M6 12h10"/></symbol>
     <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
     <symbol id="i-wallet" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h13v4"/><path d="M3 7v11a2 2 0 0 0 2 2h15V9H5a2 2 0 0 1-2-2z"/><circle cx="16" cy="14.5" r="1.3"/></symbol>
+    <symbol id="i-building" viewBox="0 0 24 24"><path d="M4 21V5a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v16M15 9h4a1 1 0 0 1 1 1v11M2 21h20"/><path d="M8 8h3M8 12h3M8 16h3"/></symbol>
     <symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/></symbol>
   </defs>
 </svg>
@@ -60,6 +61,16 @@
       {% if can.view_dashboard %}<a href="{% url 'records:entry_list' %}" class="{% if p == 'entry_list' or p == 'entry_detail' %}active{% endif %}"><svg class="ic"><use href="#i-list"/></svg>Past entries</a>{% endif %}
       {% if can.mark_checked %}<a href="{% url 'records:unchecked' %}" class="{% if p == 'unchecked' %}active{% endif %}"><svg class="ic"><use href="#i-check"/></svg>To check</a>{% endif %}
       {% if can.reports %}<a href="{% url 'records:report_therapists' %}" class="{% if p == 'report_therapists' or p == 'report_leave' %}active{% endif %}"><svg class="ic"><use href="#i-chart"/></svg>Reports</a>{% endif %}
+      {% if can.corporate_logs %}
+      <details class="nav-group{% if request.resolver_match.app_name == 'corporate' %} active{% endif %}">
+        <summary><svg class="ic"><use href="#i-building"/></svg>Corporate log ▾</summary>
+        <div class="nav-menu">
+          {% for c in corporate_menu %}<a href="{% url 'corporate:detail' c.id %}">{{ c.name }}</a>{% endfor %}
+          <a href="{% url 'corporate:index' %}">All corporates</a>
+          {% if can.manage_corporates %}<a href="{% url 'corporate:manage' %}">Manage corporates</a>{% endif %}
+        </div>
+      </details>
+      {% endif %}
       {% if can.export %}<a href="{% url 'records:export' %}" class="{% if p == 'export' %}active{% endif %}"><svg class="ic"><use href="#i-download"/></svg>Download</a>{% endif %}
       {% if can.manage_therapists %}<a href="{% url 'records:therapists' %}" class="{% if p == 'therapists' %}active{% endif %}"><svg class="ic"><use href="#i-physio"/></svg>Therapists</a>{% endif %}
       {% if can.manage_users %}<a href="{% url 'accounts:users' %}" class="{% if p == 'users' or p == 'user_edit' or p == 'user_new' %}active{% endif %}"><svg class="ic"><use href="#i-users"/></svg>People</a>{% endif %}

@@ -1,0 +1,38 @@
+{% if k.log %}
+  {% if k.log.visited %}
+  <dl class="corp-values">
+    {% for label, value in k.log.lines %}<div><dt>{{ label }}</dt><dd>{% if value == "" %}-{% else %}{{ value }}{% endif %}</dd></div>{% endfor %}
+  </dl>
+  {% else %}<p class="record-line"><span class="pill warn">Did not visit</span></p>{% endif %}
+  {% if k.log.note %}<p class="small"><strong>Note:</strong> {{ k.log.note }}</p>{% endif %}
+  <p class="muted small" style="margin:6px 0 0">{% if k.log.from_physio %}Sent by you on {{ k.log.submitted_at|date:"j M, g:i A" }}{% else %}Recorded by an admin{% endif %}. To change it, please ask an admin.</p>
+{% else %}
+<form method="post" action="{% url 'corporate:physio_send' %}" class="cform" novalidate>{% csrf_token %}
+  <input type="hidden" name="corporate" value="{{ k.c.id }}">
+  <input type="hidden" name="day" value="{{ k.day|date:'Y-m-d' }}">
+  <div class="status-choices">
+    <label><input type="radio" name="visited" value="yes" {% if k.visited != "no" %}checked{% endif %}> Visited</label>
+    <label><input type="radio" name="visited" value="no" {% if k.visited == "no" %}checked{% endif %}> Did not visit</label>
+  </div>
+  <div class="corp-fields">
+    {% for x in k.cells %}
+    <div class="corp-field {% if x.f.kind == 'text' %}wide{% endif %} {% if x.error %}has-error{% endif %}">
+      <label for="{{ x.name }}-{{ k.c.id }}-{{ k.day|date:'Ymd' }}">{{ x.f.label }}</label>
+      {% if x.f.kind == "number" %}
+      <input type="number" inputmode="numeric" min="0" step="1" id="{{ x.name }}-{{ k.c.id }}-{{ k.day|date:'Ymd' }}" name="{{ x.name }}" value="{{ x.value }}" placeholder="0" class="count">
+      {% else %}
+      <input type="text" id="{{ x.name }}-{{ k.c.id }}-{{ k.day|date:'Ymd' }}" name="{{ x.name }}" value="{{ x.value }}" maxlength="300" placeholder="Type here">
+      {% endif %}
+      {% if x.error %}<div class="field-error">{{ x.error }}</div>{% endif %}
+    </div>
+    {% endfor %}
+  </div>
+  <div class="{% if k.note_error %}has-error{% endif %}">
+    <label class="note-label" for="note-{{ k.c.id }}-{{ k.day|date:'Ymd' }}">Note (optional)</label>
+    <textarea id="note-{{ k.c.id }}-{{ k.day|date:'Ymd' }}" name="note" rows="2" maxlength="1000">{{ k.note|default:"" }}</textarea>
+    {% if k.note_error %}<div class="field-error">{{ k.note_error }}</div>{% endif %}
+  </div>
+  <p class="muted small">Empty number boxes count as 0. Once sent, only an admin can change it.</p>
+  <button class="btn big" type="submit">Send {{ k.c.name }} log ({{ k.day|date:"j M" }})</button>
+</form>
+{% endif %}

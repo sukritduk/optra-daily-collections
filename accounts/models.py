@@ -30,6 +30,8 @@ FEATURES = {
     "reset_two_step": "Reset someone's two-step login",
     "system_settings": "Telegram summary and backup settings",
     "audit_log": "View audit log",
+    "corporate_logs": "View corporate logs",
+    "manage_corporates": "Manage corporates, their physios and logs",
     "therapist_self": "Therapist page: own sessions and leave",
 }
 
@@ -39,6 +41,7 @@ ROLE_DEFAULTS = {
         "submit_entry", "view_dashboard", "history_any_range", "backdate_any",
         "edit_entries", "mark_checked", "export", "manage_therapists", "reports",
         "manage_users",  # receptionists at their own clinics only
+        "corporate_logs", "manage_corporates",
     },
     Role.THERAPIST: {"therapist_self"},
     Role.SUPERADMIN: set(FEATURES) - {"therapist_self"},
