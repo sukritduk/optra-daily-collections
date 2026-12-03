@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
 <link rel="icon" type="image/png" href="{% static 'icons/favicon-48.png' %}">
-<link rel="stylesheet" href="{% static 'app.css' %}?v=3">
+<link rel="stylesheet" href="{% static 'app.css' %}?v=4">
 </head>
 <body class="{% if user.is_authenticated and user.is_verified %}signed-in{% else %}signed-out{% endif %}">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -86,6 +86,20 @@
 </nav>
 {% endwith %}
 {% endif %}
+<script>
+// Phones: while typing, hide the bottom bars; a finger scroll closes the keyboard.
+(function () {
+  var typing = function (el) { return el && (el.tagName === "TEXTAREA" || (el.tagName === "INPUT" && !/^(checkbox|radio|file|submit|button|hidden)$/.test(el.type))); };
+  document.addEventListener("focusin", function (e) { if (typing(e.target)) document.body.classList.add("typing"); });
+  document.addEventListener("focusout", function () { setTimeout(function () { if (!typing(document.activeElement)) document.body.classList.remove("typing"); }, 50); });
+  var y0 = null;
+  document.addEventListener("touchstart", function (e) { y0 = e.touches.length === 1 && e.target !== document.activeElement ? e.touches[0].clientY : null; }, { passive: true });
+  document.addEventListener("touchmove", function (e) {
+    var a = document.activeElement;
+    if (y0 !== null && typing(a) && Math.abs(e.touches[0].clientY - y0) > 12) { a.blur(); y0 = null; }
+  }, { passive: true });
+})();
+</script>
 {% block scripts %}{% endblock %}
 </body>
 </html>

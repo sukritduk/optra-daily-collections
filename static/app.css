@@ -228,9 +228,13 @@ body.signed-out .narrow { margin-top: 18px; padding: 28px; box-shadow: var(--sha
 
 /* ---------- bottom tab bar (phones) ---------- */
 .tabbar { display: none; }
+/* Phone keyboard open: give the screen back to the form. */
+body.typing .submit-bar { position: static; background: none; }
 
 @media (max-width: 860px) {
   :root { --tabbar-h: 64px; }
+  body.typing { --tabbar-h: 0px; }
+  body.typing .tabbar { display: none; }
   .top-inner { padding: 10px 16px; }
   .nav-button { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 10px; border: 1px solid var(--line); cursor: pointer; color: var(--ink-2); }
   .nav-button .ic { width: 22px; height: 22px; }
