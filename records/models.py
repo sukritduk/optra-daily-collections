@@ -59,12 +59,24 @@ class AttachmentType(models.Model):
     clinic = models.ForeignKey(Clinic, on_delete=models.CASCADE, related_name="attachment_types")
     name = models.CharField(max_length=120, help_text="e.g. BharatPe UPI day-total screenshot")
     required = models.BooleanField(default=True)
+    payment_method = models.ForeignKey(
+        "PaymentMethod", on_delete=models.SET_NULL, null=True, blank=True, related_name="attachment_types",
+        help_text="If set, this file is only needed on days when this payment method has money in it.",
+    )
     order = models.PositiveSmallIntegerField(default=0)
     active = models.BooleanField(default=True)
 
     class Meta:
         ordering = ["clinic", "order", "id"]
         unique_together = [("clinic", "name")]
+
+    def needed_for(self, payments):
+        """Is this file required, given {PaymentMethod: paise} for the day?"""
+        if not self.required:
+            return False
+        if self.payment_method_id is None:
+            return True
+        return any(m.id == self.payment_method_id and paise > 0 for m, paise in payments.items())
 
     def __str__(self):
         return f"{self.clinic.name}: {self.name}"

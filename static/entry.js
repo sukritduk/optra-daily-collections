@@ -20,11 +20,28 @@
     form.querySelectorAll("input.amount").forEach(function (i) { t += parseAmount(i.value); });
     document.getElementById("total").textContent = inr(t);
   }
+  // A payment screenshot is only required when that payment has money in it.
+  function attachmentNeeded(box) {
+    var m = box.dataset.method;
+    if (!m) return true;
+    var amt = form.querySelector('input[name="' + m + '"]');
+    return !amt || parseAmount(amt.value) > 0;
+  }
+  function refreshAttachments() {
+    form.querySelectorAll(".attach[data-method]").forEach(function (box) {
+      var need = attachmentNeeded(box);
+      box.classList.toggle("optional", !need);
+      var star = box.querySelector(".req-mark"), note = box.querySelector(".not-needed");
+      if (star) star.hidden = !need;
+      if (note) note.hidden = need;
+    });
+  }
   form.addEventListener("input", function (e) {
-    if (e.target.classList.contains("amount")) updateTotal();
+    if (e.target.classList.contains("amount")) { updateTotal(); refreshAttachments(); }
     if (e.target.classList.contains("count") || e.target.classList.contains("half")) refreshRow(e.target.closest(".therapist"));
   });
   updateTotal();
+  refreshAttachments();
 
   // ---- therapist rows ----------------------------------------------------
   function rowTotal(row) {
@@ -152,6 +169,7 @@
       else if (n > max) problems.push(i.closest(".therapist").dataset.name + ": " + i.labels[0].textContent + " is over the limit.");
     });
     form.querySelectorAll("input.att[data-required]").forEach(function (i) {
+      if (!attachmentNeeded(i.closest(".attach"))) return;
       var kept = Array.prototype.some.call(i.parentNode.querySelectorAll("input.remove-att"), function (c) { return !c.checked; });
       if (!i.files.length && !kept) problems.push("Attach the " + i.dataset.label + ".");
     });

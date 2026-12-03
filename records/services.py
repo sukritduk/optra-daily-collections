@@ -186,7 +186,7 @@ def parse_entry(post, files, clinic, day, existing=None):
             err = check_upload(f)
             if err:
                 result.errors[f"att_{atype.id}"] = f"{f.name}: {err}"
-        if atype.required and not uploaded and atype.id not in existing_types:
+        if atype.needed_for(result.payments) and not uploaded and atype.id not in existing_types:
             result.errors[f"att_{atype.id}"] = f"Attach the {atype.name}."
         if uploaded:
             result.files[atype] = uploaded

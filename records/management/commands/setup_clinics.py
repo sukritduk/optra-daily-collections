@@ -45,7 +45,12 @@ class Command(BaseCommand):
             for i, (name, kind) in enumerate(spec["methods"]):
                 PaymentMethod.objects.get_or_create(clinic=clinic, name=name, defaults={"kind": kind, "order": i})
             for i, name in enumerate(spec["attachments"]):
-                AttachmentType.objects.get_or_create(clinic=clinic, name=name, defaults={"order": i})
+                low = name.lower()
+                kind = "card" if "pos" in low else "upi" if "upi" in low else None
+                method = PaymentMethod.objects.filter(clinic=clinic, kind=kind).first() if kind else None
+                AttachmentType.objects.get_or_create(
+                    clinic=clinic, name=name, defaults={"order": i, "payment_method": method}
+                )
             for name in spec["therapists"]:
                 t, _ = Therapist.objects.get_or_create(name=name, defaults={"active_from": date(2020, 1, 1)})
                 t.clinics.add(clinic)

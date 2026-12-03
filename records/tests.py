@@ -9,7 +9,7 @@ from django_otp.plugins.otp_totp.models import TOTPDevice
 from PIL import Image
 
 from accounts.models import AuditLog, Role, User
-from records.models import Attachment, Clinic, DailyEntry, DayStatus, Therapist
+from records.models import Attachment, AttachmentType, Clinic, DailyEntry, DayStatus, Therapist
 from records.services import format_rupees, parse_rupees
 
 import shutil
@@ -174,6 +174,31 @@ class EntryValidationTests(EntryTestBase):
         self.assertEqual(r.status_code, 400)
         self.assertContains(r, f"Attach the {first.name}", status_code=400)
         self.assertFalse(DailyEntry.objects.exists())
+
+    def test_payment_screenshot_not_needed_when_that_payment_is_zero(self):
+        c = verified_client(self.client, self.user)
+        card = self.optra.active_methods().get(kind="card")
+        pos = self.optra.active_attachment_types().get(payment_method=card)
+        data = self.valid_post(self.optra)
+        del data[f"att_{pos.id}"]
+        # money in card but no PoS report: blocked
+        r = c.post(self.url(self.optra, self.today), data)
+        self.assertContains(r, f"Attach the {pos.name}", status_code=400)
+        # no card money that day: PoS report not needed
+        data = self.valid_post(self.optra)
+        del data[f"att_{pos.id}"]
+        data[f"pay_{card.id}"] = "0"
+        r = c.post(self.url(self.optra, self.today), data)
+        self.assertEqual(r.status_code, 302)
+        self.assertEqual(DailyEntry.objects.count(), 1)
+
+    def test_payment_screenshots_linked_by_setup(self):
+        linked = {a.name: a.payment_method.kind for a in AttachmentType.objects.exclude(payment_method=None)}
+        self.assertEqual(linked, {
+            "Axis Bank PoS closing (MDR) report photo": "card",
+            "BharatPe UPI day-total screenshot": "upi",
+            "PhonePe UPI day-total screenshot": "upi",
+        })
 
     def test_cap_enforced_on_server(self):
         c = verified_client(self.client, self.user)
