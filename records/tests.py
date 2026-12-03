@@ -359,3 +359,43 @@ class ViewingTests(EntryTestBase):
         r = c.get(reverse("records:dashboard"))
         self.assertContains(r, "₹3,751.50")  # 3 x 1,250.50
         self.assertContains(r, "Dr. Rajashri")
+
+    def test_dashboard_today_and_yesterday_filters(self):
+        self._entry(self.today)
+        self._entry(self.today - timedelta(days=1))
+        self._entry(self.today - timedelta(days=2))
+        for user in (self.user, self.admin):
+            c = verified_client(self.client, user)
+            # Default stays the month view, with the quick filters on top.
+            r = c.get(reverse("records:dashboard"))
+            self.assertContains(r, 'class="period-tabs')
+            self.assertContains(r, "?period=today")
+            self.assertContains(r, "?period=yesterday")
+            self.assertContains(r, 'class="on" aria-current="page">This month')
+            self.assertContains(r, "up to today")
+            # Today: one day only.
+            r = c.get(reverse("records:dashboard"), {"period": "today"})
+            self.assertContains(r, 'class="on" aria-current="page">Today')
+            self.assertContains(r, f"Today, {self.today:%a} {self.today.day} {self.today:%b %Y}")
+            self.assertContains(r, "₹3,751.50")
+            self.assertNotContains(r, "₹7,503.00")
+            self.assertContains(r, "Dr. Rajashri")
+            self.assertNotContains(r, "?month=")  # month arrows only in the month view
+            # Yesterday: one day only.
+            y = self.today - timedelta(days=1)
+            r = c.get(reverse("records:dashboard"), {"period": "yesterday"})
+            self.assertContains(r, 'class="on" aria-current="page">Yesterday')
+            self.assertContains(r, f"Yesterday, {y:%a} {y.day} {y:%b %Y}")
+            self.assertContains(r, "₹3,751.50")
+            self.assertNotContains(r, "₹7,503.00")
+            # Unknown values fall back to the month view.
+            r = c.get(reverse("records:dashboard"), {"period": "nonsense"})
+            self.assertContains(r, 'class="on" aria-current="page">This month')
+            self.client.logout()
+
+    def test_dashboard_today_without_entry(self):
+        c = verified_client(self.client, self.admin)
+        r = c.get(reverse("records:dashboard"), {"period": "today"})
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, "entry not submitted yet")
+        self.assertContains(r, "No sessions recorded for this day yet.")

@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
 <link rel="icon" type="image/png" href="{% static 'icons/favicon-48.png' %}">
-<link rel="stylesheet" href="{% static 'app.css' %}?v=9">
+<link rel="stylesheet" href="{% static 'app.css' %}?v=10">
 </head>
 <body class="{% if user.is_authenticated and user.is_verified %}signed-in{% else %}signed-out{% endif %}{% if user.is_therapist %} no-tabbar{% endif %}">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">

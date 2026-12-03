@@ -361,3 +361,10 @@ tr.missing td { background: #fff6ed; }
 .therapist .newpt .field-error { flex-basis: 100%; }
 .counts .newpt-own { grid-column: span 2; }
 .counts .newpt-own label { white-space: normal; }
+
+/* ---------- dashboard quick filters (This month | Today | Yesterday) ---------- */
+.period-tabs { display: inline-flex; gap: 4px; padding: 4px; margin-bottom: 16px; background: #fff; border: 1px solid var(--line); border-radius: var(--radius-sm); box-shadow: var(--shadow); max-width: 100%; }
+.period-tabs a { display: inline-flex; align-items: center; justify-content: center; min-height: 38px; padding: 6px 16px; border-radius: 8px; color: var(--ink-2); font-weight: 600; font-size: .92rem; text-decoration: none; white-space: nowrap; }
+.period-tabs a:hover { background: var(--bg); color: var(--ink); }
+.period-tabs a.on { background: var(--brand); color: var(--brand-ink); }
+@media (max-width: 480px) { .period-tabs { display: flex; } .period-tabs a { flex: 1 1 0; padding: 6px 8px; } }

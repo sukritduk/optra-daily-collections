@@ -2,8 +2,17 @@
 {% load money %}
 {% block title %}Dashboard{% endblock %}
 {% block content %}
+<nav class="period-tabs no-print" aria-label="Show">
+  <a href="{% url 'records:dashboard' %}"{% if period == "month" %} class="on" aria-current="page"{% endif %}>This month</a>
+  <a href="?period=today"{% if period == "today" %} class="on" aria-current="page"{% endif %}>Today</a>
+  <a href="?period=yesterday"{% if period == "yesterday" %} class="on" aria-current="page"{% endif %}>Yesterday</a>
+</nav>
 <div class="page-head">
+  {% if period == "month" %}
   <h1>{{ start|date:"F Y" }}{% if start.month == today.month and start.year == today.year %}, up to today{% endif %}</h1>
+  {% else %}
+  <h1>{% if period == "today" %}Today{% else %}Yesterday{% endif %}, {{ start|date:"D j M Y" }}</h1>
+  {% endif %}
   {% if can_browse_months %}
   <div class="no-print" style="flex:0 0 auto">
     <a class="btn secondary" href="?month={{ prev_month|date:'Y-m' }}">&larr; {{ prev_month|date:"M" }}</a>
@@ -13,7 +22,7 @@
 </div>
 
 {% if summaries|length > 1 %}
-<div class="card kpi"><div class="muted">All clinics, {{ start|date:"j M" }} to {{ end|date:"j M Y" }}</div><div class="big-number">{{ grand_fmt }}</div></div>
+<div class="card kpi"><div class="muted">All clinics, {% if period == "month" %}{{ start|date:"j M" }} to {{ end|date:"j M Y" }}{% else %}{{ start|date:"j M Y" }}{% endif %}</div><div class="big-number">{{ grand_fmt }}</div></div>
 {% endif %}
 
 {% for s in summaries %}
@@ -39,7 +48,7 @@
   {% endif %}
   <div class="grid" style="margin-top:14px">
     <div class="collected">
-      <div class="label">Collected · {{ s.entry_count }} day{{ s.entry_count|pluralize }}</div>
+      <div class="label">{% if period == "month" %}Collected · {{ s.entry_count }} day{{ s.entry_count|pluralize }}{% elif s.entry_count %}Collected{% else %}Collected · entry not submitted yet{% endif %}</div>
       <div class="big-number">{{ s.total_fmt }}</div>
       <ul class="methods">
         {% for m, v, fmt in s.by_method %}<li><span><i class="dot"></i>{{ m.name }}</span><span>{{ fmt }}</span></li>{% endfor %}
@@ -58,6 +67,8 @@
         <tr class="total"><td>Total</td><td class="num">{{ s.session_totals.s30 }}</td><td class="num">{{ s.session_totals.s60 }}</td><td class="num">{{ s.session_totals.home }}</td><td class="num">{{ s.session_totals.group }}</td><td class="num">{{ s.session_totals.total }}</td><td class="num">{{ s.session_totals.new_patients }}</td><td></td></tr>
       </table>
     </div>
+    {% elif period != "month" %}
+    <div class="table-wrap"><div class="muted">Sessions</div><p class="muted small">No sessions recorded for this day yet.</p></div>
     {% endif %}
   </div>
 </div>
