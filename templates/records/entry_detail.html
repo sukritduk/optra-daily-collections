@@ -22,7 +22,7 @@
     <table>
       <tr><th>Therapist</th><th class="num">30m</th><th class="num">60m</th><th class="num">Home</th><th class="num">Group</th><th>Status</th></tr>
       {% for r in sessions %}
-      <tr><td>{{ r.therapist.name }}</td><td class="num">{{ r.s30 }}</td><td class="num">{{ r.s60 }}</td><td class="num">{{ r.home }}</td><td class="num">{{ r.group }}</td>
+      <tr><td>{{ r.therapist.name }}{% if r.from_therapist %} <span class="pill ok" title="Sent by the therapist from their own login">by therapist</span>{% endif %}</td><td class="num">{{ r.s30 }}</td><td class="num">{{ r.s60 }}</td><td class="num">{{ r.home }}</td><td class="num">{{ r.group }}</td>
         <td>{% if r.status == "present" %}{{ r.get_status_display }}{% else %}<span class="pill warn">{{ r.get_status_display }}</span>{% endif %}</td></tr>
       {% endfor %}
     </table>

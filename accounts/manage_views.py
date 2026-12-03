@@ -17,16 +17,31 @@ def _manageable(request):
     qs = User.objects.exclude(role=Role.SUPERADMIN).prefetch_related("clinics")
     if me.is_superadmin:
         return qs
-    # An admin with this feature only manages receptionists at their own clinics.
-    return qs.filter(role=Role.USER).filter(
-        Q(clinics__in=me.clinics.all()) | Q(clinics__isnull=True)
+    # An admin with this feature only manages receptionists at their own
+    # clinics, and therapist logins for therapists at those clinics.
+    return qs.filter(
+        Q(role=Role.USER, clinics__in=me.clinics.all())
+        | Q(role=Role.USER, clinics__isnull=True)
+        | Q(role=Role.THERAPIST, therapist__clinics__in=me.clinics.all())
+        | Q(role=Role.THERAPIST, therapist__isnull=True)
     ).distinct()
 
 
 def _roles_for(me):
     if me.is_superadmin:
-        return [(Role.USER.value, Role.USER.label), (Role.ADMIN.value, Role.ADMIN.label)]
-    return [(Role.USER.value, Role.USER.label)]
+        return [(Role.USER.value, Role.USER.label), (Role.THERAPIST.value, Role.THERAPIST.label),
+                (Role.ADMIN.value, Role.ADMIN.label)]
+    return [(Role.USER.value, Role.USER.label), (Role.THERAPIST.value, Role.THERAPIST.label)]
+
+
+def _linkable_therapists(me, target=None):
+    """Therapists this editor may give a login to: at their clinics, without a login yet."""
+    from records.models import Therapist
+    qs = Therapist.objects.filter(clinics__in=me.allowed_clinics()).distinct()
+    taken = User.objects.filter(therapist__isnull=False)
+    if target is not None:
+        taken = taken.exclude(pk=target.pk)
+    return qs.exclude(id__in=taken.values("therapist_id"))
 
 
 def _temp_password():
@@ -38,6 +53,7 @@ def _access_snapshot(u):
     return {
         "role": u.role, "active": u.is_active, "clinics": sorted(c.name for c in u.clinics.all()),
         "features": u.feature_overrides, "name": u.get_full_name(),
+        "therapist": u.therapist.name if u.therapist_id else None,
     }
 
 
@@ -59,12 +75,19 @@ def user_edit(request, pk=None):
         if role not in dict(roles):
             raise PermissionDenied
         chosen = list(clinics.filter(id__in=request.POST.getlist("clinics")))
+        linked = None
+        if role == Role.THERAPIST:
+            chosen = []  # a therapist login sees no clinic pages at all
+            tid = request.POST.get("therapist", "")
+            linked = _linkable_therapists(me, target).filter(id=tid).first() if tid.isdigit() else None
+            if linked is None:
+                errors["therapist"] = "Choose which therapist this login is for."
         if target is None:
             if not username or not username.replace(".", "").replace("_", "").isalnum():
                 errors["username"] = "Use letters, numbers, dots or underscores."
             elif User.objects.filter(username__iexact=username).exists():
                 errors["username"] = "That username is taken."
-        if not chosen:
+        if not chosen and role != Role.THERAPIST:
             errors["clinics"] = "Choose at least one clinic."
         if not errors:
             old = _access_snapshot(target) if target else None
@@ -77,6 +100,7 @@ def user_edit(request, pk=None):
             target.first_name = (request.POST.get("first_name") or "").strip()[:150]
             target.last_name = (request.POST.get("last_name") or "").strip()[:150]
             target.role = role
+            target.therapist = linked
             if not creating:
                 target.is_active = request.POST.get("is_active") == "on"
             if me.is_superadmin:
@@ -100,16 +124,20 @@ def user_edit(request, pk=None):
     if me.is_superadmin:
         role = target.role if target else Role.USER
         for f, label in FEATURES.items():
-            if f in SUPERADMIN_ONLY:
+            if f in SUPERADMIN_ONLY or f == "therapist_self":
                 continue
             ov = (target.feature_overrides if target else {}).get(f)
             feature_rows.append({
                 "key": f, "label": label,
-                "default": f in ROLE_DEFAULTS[Role(role)],
+                "default": f in ROLE_DEFAULTS.get(Role(role), set()),
                 "value": "default" if ov is None else ("on" if ov else "off"),
             })
+    pre_therapist = request.GET.get("therapist", "")
     return render(request, "accounts/user_edit.html", {
         "target": target, "clinics": clinics, "roles": roles, "errors": errors, "post": request.POST,
+        "therapists": _linkable_therapists(me, target),
+        "chosen_role": request.POST.get("role") or (target.role if target else request.GET.get("role", Role.USER)),
+        "chosen_therapist": request.POST.get("therapist") or (str(target.therapist_id) if target and target.therapist_id else pre_therapist),
         "feature_rows": feature_rows,
         "target_clinic_ids": [c.id for c in target.clinics.all()] if target else [],
     })

@@ -9,6 +9,7 @@ from django.utils import timezone
 
 class Role(models.TextChoices):
     USER = "user", "User (receptionist)"
+    THERAPIST = "therapist", "Therapist"
     ADMIN = "admin", "Admin"
     SUPERADMIN = "superadmin", "Super admin"
 
@@ -29,6 +30,7 @@ FEATURES = {
     "reset_two_step": "Reset someone's two-step login",
     "system_settings": "Telegram summary and backup settings",
     "audit_log": "View audit log",
+    "therapist_self": "Therapist page: own sessions and leave",
 }
 
 ROLE_DEFAULTS = {
@@ -38,7 +40,8 @@ ROLE_DEFAULTS = {
         "edit_entries", "mark_checked", "export", "manage_therapists", "reports",
         "manage_users",  # receptionists at their own clinics only
     },
-    Role.SUPERADMIN: set(FEATURES),
+    Role.THERAPIST: {"therapist_self"},
+    Role.SUPERADMIN: set(FEATURES) - {"therapist_self"},
 }
 
 # Features only the super admin can ever have, whatever the switches say.
@@ -53,6 +56,10 @@ class User(AbstractUser):
     failed_logins = models.PositiveSmallIntegerField(default=0)
     locked_until = models.DateTimeField(null=True, blank=True)
     must_change_password = models.BooleanField(default=False)
+    therapist = models.OneToOneField(
+        "records.Therapist", null=True, blank=True, on_delete=models.SET_NULL, related_name="login",
+        help_text="For a therapist login: whose sessions and leave this person reports.",
+    )
 
     class Meta:
         ordering = ["username"]
@@ -68,8 +75,17 @@ class User(AbstractUser):
     def is_admin_or_above(self):
         return self.role in (Role.ADMIN, Role.SUPERADMIN)
 
+    @property
+    def is_therapist(self):
+        return self.role == Role.THERAPIST
+
     def has_feature(self, name):
         if not self.is_active:
+            return False
+        if self.is_therapist:
+            # A therapist login sees only their own page, whatever the switches say.
+            return name == "therapist_self" and self.therapist_id is not None
+        if name == "therapist_self":
             return False
         if self.is_superadmin:
             return True
@@ -81,11 +97,15 @@ class User(AbstractUser):
 
     def allowed_clinics(self):
         from records.models import Clinic
+        if self.is_therapist:
+            return Clinic.objects.none()
         if self.is_superadmin:
             return Clinic.objects.all()
         return self.clinics.all()
 
     def can_access_clinic(self, clinic):
+        if self.is_therapist:
+            return False
         return self.is_superadmin or self.clinics.filter(pk=clinic.pk).exists()
 
     # --- lockout ---------------------------------------------------------

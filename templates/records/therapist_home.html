@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}My day{% endblock %}
+{% block content %}
+<h1>{{ therapist.name }}</h1>
+<p class="subtitle">{% if clinic %}{{ clinic.name }}{% endif %}</p>
+
+{% for c in cards %}
+<div class="card daycard">
+  <div class="head"><h2>{% if forloop.first %}Today{% else %}Yesterday{% endif %}</h2><span class="muted">{{ c.day|date:"l, j M" }}</span></div>
+  {% if c.record %}
+    <p class="record-line">
+      {% if c.record.total %}{% if c.record.s30 %}30 min: <strong>{{ c.record.s30 }}</strong> · {% endif %}{% if c.record.s60 %}60 min: <strong>{{ c.record.s60 }}</strong> · {% endif %}{% if c.record.home %}Home: <strong>{{ c.record.home }}</strong> · {% endif %}{% if c.record.group %}Group: <strong>{{ c.record.group }}</strong> · {% endif %}{% endif %}
+      <span class="pill {% if c.record.status == 'present' %}ok{% else %}warn{% endif %}">{{ c.record.status_label }}</span>
+    </p>
+    <p class="muted small" style="margin:6px 0 0">{% if c.record.by_therapist %}Sent by you{% if c.record.when %} on {{ c.record.when|date:"j M, g:i A" }}{% endif %}{% else %}Recorded by reception{% endif %}. To change it, please ask an admin.</p>
+  {% elif not c.active or not clinic %}
+    <p class="muted">You are not on the clinic's list for this day.</p>
+  {% else %}
+  <form method="post" action="{% url 'records:therapist_submit' %}" class="tform" novalidate>{% csrf_token %}
+    <input type="hidden" name="day" value="{{ c.day|date:'Y-m-d' }}">
+    <label style="margin-top:12px">How was your day?</label>
+    <div class="status-choices {% if c.status_error %}has-error{% endif %}">
+      {% for v, label in statuses %}<label><input type="radio" name="status" value="{{ v }}" {% if c.status == v %}checked{% endif %}> {{ label }}</label>{% endfor %}
+    </div>
+    {% if c.status_error %}<div class="field-error">{{ c.status_error }}</div>{% endif %}
+    <div class="counts">
+      {% for x in c.cells %}
+      <div class="{% if x.error %}has-error{% endif %}">
+        <label for="{{ x.name }}-{{ forloop.parentloop.counter }}">{{ x.label }}{% if x.cap is not None %} <span class="cap">(max {{ x.cap }})</span>{% endif %}</label>
+        <input type="number" inputmode="numeric" min="0" step="1" {% if x.cap is not None %}max="{{ x.cap }}"{% endif %} id="{{ x.name }}-{{ forloop.parentloop.counter }}" name="{{ x.name }}" value="{{ x.value }}" placeholder="0" class="count">
+        {% if x.error %}<div class="field-error">{{ x.error }}</div>{% endif %}
+      </div>
+      {% endfor %}
+    </div>
+    <p class="muted small">No photo needed. Once sent, only an admin can change it.</p>
+    <button class="btn big" type="submit">Send {% if forloop.first %}today{% else %}yesterday{% endif %} ({{ c.day|date:"j M" }})</button>
+  </form>
+  {% endif %}
+</div>
+{% endfor %}
+
+<div class="card">
+  <h2 class="card-title"><svg class="ic"><use href="#i-list"/></svg>My leave, last {{ window }} days</h2>
+  <p class="muted small" style="margin-top:-8px">{{ since|date:"j M Y" }} to today</p>
+  <div class="leave-stats">
+    <div><strong>{{ counts.leave }}</strong><span>Leave day{{ counts.leave|pluralize }}</span></div>
+    <div><strong>{{ counts.half_day }}</strong><span>Half day{{ counts.half_day|pluralize }}</span></div>
+    <div><strong>{{ counts.week_off }}</strong><span>Week-off{{ counts.week_off|pluralize }}</span></div>
+  </div>
+  {% if leave %}
+  <ul class="leave-list">
+    {% for d in leave %}<li><span>{{ d.date|date:"D, j M Y" }}</span><span class="pill {% if d.status == 'week_off' %}{% else %}warn{% endif %}">{{ d.label }}</span></li>{% endfor %}
+  </ul>
+  <p class="muted small">Leave taken: {{ counts.leave_total|floatformat:"-1" }} day{{ counts.leave_total|pluralize }} (a half day counts as ½).</p>
+  {% else %}<p class="muted">No leave or week-offs in this period.</p>{% endif %}
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+// Leave, Week-off and "no patients" mean no sessions: grey out the counts.
+document.querySelectorAll("form.tform").forEach(function (f) {
+  function sync() {
+    var c = f.querySelector('input[name="status"]:checked');
+    var off = c && ["leave", "week_off", "no_patients"].indexOf(c.value) >= 0;
+    var box = f.querySelector(".counts");
+    box.classList.toggle("off", !!off);
+    if (off) box.querySelectorAll("input").forEach(function (i) { i.value = ""; });
+  }
+  f.addEventListener("change", sync);
+  sync();
+  f.addEventListener("submit", function () { f.querySelector("button[type=submit]").disabled = true; });
+});
+</script>
+{% endblock %}

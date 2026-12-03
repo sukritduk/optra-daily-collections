@@ -8,7 +8,7 @@
     {% for u in users %}
     <tr>
       <td><a href="{% url 'accounts:user_edit' u.id %}">{{ u }}</a></td><td>{{ u.username }}</td><td>{{ u.get_role_display }}</td>
-      <td>{% for c in u.clinics.all %}{{ c.name }}{% if not forloop.last %}, {% endif %}{% endfor %}</td>
+      <td>{% if u.therapist %}{{ u.therapist.name }}'s own page{% endif %}{% for c in u.clinics.all %}{{ c.name }}{% if not forloop.last %}, {% endif %}{% endfor %}</td>
       <td>{% if not u.is_active %}<span class="pill">deactivated</span>{% elif u.is_locked %}<span class="pill bad">locked</span>{% else %}<span class="pill ok">active</span>{% endif %}</td>
       <td class="small">
         <form method="post" action="{% url 'accounts:user_action' u.id %}" style="display:inline">{% csrf_token %}

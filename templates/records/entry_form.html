@@ -28,7 +28,7 @@
   <div class="card" id="therapists">
     <h2 class="card-title"><svg class="ic"><use href="#i-physio"/></svg>Sessions</h2>
     {% if not rows and not clinic.has_roster %}<p class="muted" id="no-rows">This clinic records collections only. Add a physio row below if someone saw patients today.</p>{% endif %}
-    {% for r in rows %}{% include "records/_therapist_row.html" %}{% endfor %}
+    {% for r in rows %}{% if r.locked %}{% include "records/_therapist_row_locked.html" %}{% else %}{% include "records/_therapist_row.html" %}{% endif %}{% endfor %}
     {% if addable_therapists %}
     <div class="inline-form no-print" style="margin-top:10px">
       <div><label for="add-therapist">Add a physio row</label>

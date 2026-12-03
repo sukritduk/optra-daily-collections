@@ -18,11 +18,11 @@ from accounts.models import audit
 
 from .models import (
     ZERO_DAY_STATUSES, Attachment, Clinic, DailyEntry, DayStatus, EntryPayment, PaymentMethod,
-    SessionRow, Therapist,
+    SessionRow, Therapist, TherapistDay,
 )
 from .services import (
     SESSION_FIELDS, BadFile, check_entry_date, earliest_allowed_date, file_sha256, find_duplicates,
-    format_rupees, parse_entry, process_upload, therapists_for_form,
+    format_rupees, parse_entry, process_upload, therapist_reports_for, therapists_for_form,
 )
 
 
@@ -68,18 +68,25 @@ def month_summary(clinic, start, end):
         by_method[m] = row["total"] or 0
     by_method = OrderedDict((m, v) for m, v in by_method.items() if m.active or v)
 
-    therapist_rows = OrderedDict()
-    rows = (SessionRow.objects.filter(entry__in=entries)
-            .values("therapist").annotate(s30=Sum("s30"), s60=Sum("s60"), home=Sum("home"), group=Sum("group")))
-    therapists = {t.id: t for t in Therapist.objects.filter(id__in=[r["therapist"] for r in rows])}
-    for r in sorted(rows, key=lambda r: (therapists[r["therapist"]].sort_order, therapists[r["therapist"]].name)):
-        t = therapists[r["therapist"]]
-        total = r["s30"] + r["s60"] + r["home"] + r["group"]
-        therapist_rows[t] = {**r, "total": total}
+    # Session rows of submitted entries, plus therapists' own reports for days
+    # reception has not submitted yet (those show up straight away).
+    pending = (TherapistDay.objects.filter(clinic=clinic, date__gte=start, date__lte=end)
+               .exclude(date__in=entries.values("date")))
+    sums = {}
     status_counts = {}
-    for r in SessionRow.objects.filter(entry__in=entries).exclude(status=DayStatus.PRESENT).values("therapist", "status"):
-        status_counts.setdefault(r["therapist"], {}).setdefault(r["status"], 0)
-        status_counts[r["therapist"]][r["status"]] += 1
+    for qs in (SessionRow.objects.filter(entry__in=entries), pending):
+        for r in qs.values("therapist", "s30", "s60", "home", "group", "status"):
+            agg = sums.setdefault(r["therapist"], {"therapist": r["therapist"], "s30": 0, "s60": 0, "home": 0, "group": 0})
+            for k in ("s30", "s60", "home", "group"):
+                agg[k] += r[k]
+            if r["status"] != DayStatus.PRESENT:
+                status_counts.setdefault(r["therapist"], {}).setdefault(r["status"], 0)
+                status_counts[r["therapist"]][r["status"]] += 1
+    therapist_rows = OrderedDict()
+    therapists = {t.id: t for t in Therapist.objects.filter(id__in=list(sums))}
+    for tid in sorted(sums, key=lambda i: (therapists[i].sort_order, therapists[i].name)):
+        r = sums[tid]
+        therapist_rows[therapists[tid]] = {**r, "total": r["s30"] + r["s60"] + r["home"] + r["group"]}
     for t, row in therapist_rows.items():
         sc = status_counts.get(t.id, {})
         row["leave"] = sc.get(DayStatus.LEAVE, 0)
@@ -114,8 +121,20 @@ def recent_status(user, clinic):
     return days
 
 
-@feature_required("view_dashboard")
+def therapists_today(clinic, day):
+    """Each therapist on today's roster and whether they have reported their day yet."""
+    if not clinic.has_roster:
+        return []
+    reports = therapist_reports_for(clinic, day)
+    return [{"therapist": t, "report": reports.get(t.id)} for t in clinic.roster_on(day)]
+
+
+@login_required
 def dashboard(request):
+    if request.user.is_therapist:
+        return redirect("records:therapist_home")
+    if not request.user.has_feature("view_dashboard"):
+        raise PermissionDenied
     today = timezone.localdate()
     month = request.GET.get("month")
     try:
@@ -132,6 +151,8 @@ def dashboard(request):
     for s in summaries:
         s["recent"] = recent_status(request.user, s["clinic"])
         s["missing_count"] = sum(1 for d in s["recent"] if not d.get("entry_id"))
+        if not (s["recent"] and s["recent"][0]["date"] == today and s["recent"][0]["entry_id"]):
+            s["therapists_today"] = therapists_today(s["clinic"], today)
     grand = sum(s["total"] for s in summaries)
     prev_month = (start - timedelta(days=1)).replace(day=1)
     return render(request, "records/dashboard.html", {
@@ -165,11 +186,15 @@ def entry_start(request):
     })
 
 
-def _form_context(clinic, day, user, post=None, parsed=None, extra_ids=(), entry=None):
+def _form_context(clinic, day, user, post=None, parsed=None, extra_ids=(), entry=None, locked=None):
     post = post or {}
-    therapists = therapists_for_form(clinic, day, extra_ids)
+    locked = locked or {}
+    therapists = therapists_for_form(clinic, day, list(extra_ids) + list(locked))
     rows = []
     for t in therapists:
+        if t.id in locked:
+            rows.append({"therapist": t, "locked": locked[t.id]})
+            continue
         cells = []
         for key, label, cap_attr in SESSION_FIELDS:
             name = f"{key}_{t.id}"
@@ -226,16 +251,17 @@ def entry_new(request, clinic_id, day):
         return redirect("records:entry_detail", pk=existing.pk)
 
     extra_ids = [int(x) for x in request.POST.getlist("extra_therapist") if x.isdigit()] if request.method == "POST" else []
+    locked = therapist_reports_for(clinic, day)
     if request.method == "POST" and request.POST.get("action") == "add_therapist":
         add_id = request.POST.get("add_therapist_id", "")
         if add_id.isdigit():
             extra_ids.append(int(add_id))
-        ctx = _form_context(clinic, day, request.user, request.POST, None, extra_ids)
+        ctx = _form_context(clinic, day, request.user, request.POST, None, extra_ids, locked=locked)
         ctx["notice"] = "Row added. Attach the files again before submitting."
         return render(request, "records/entry_form.html", ctx)
 
     if request.method == "POST":
-        parsed = parse_entry(request.POST, request.FILES, clinic, day)
+        parsed = parse_entry(request.POST, request.FILES, clinic, day, locked=locked)
         if parsed.ok:
             try:
                 entry = _save_new_entry(request, clinic, day, parsed)
@@ -250,11 +276,11 @@ def entry_new(request, clinic_id, day):
                 else:
                     messages.success(request, f"Saved: {clinic.name}, {day:%d %b %Y}. Thank you!")
                 return redirect("records:entry_detail", pk=entry.pk)
-        ctx = _form_context(clinic, day, request.user, request.POST, parsed, extra_ids)
+        ctx = _form_context(clinic, day, request.user, request.POST, parsed, extra_ids, locked=locked)
         ctx["notice"] = "Please fix the items marked in red, then attach the files again and submit."
         return render(request, "records/entry_form.html", ctx, status=400)
 
-    return render(request, "records/entry_form.html", _form_context(clinic, day, request.user))
+    return render(request, "records/entry_form.html", _form_context(clinic, day, request.user, locked=locked))
 
 
 @transaction.atomic
@@ -269,6 +295,7 @@ def _save_new_entry(request, clinic, day, parsed):
         SessionRow.objects.create(
             entry=entry, therapist=row["therapist"], s30=row["s30"], s60=row["s60"],
             home=row["home"], group=row["group"], status=row["status"],
+            from_therapist=row.get("from_therapist", False),
         )
     dup = _store_files(request, entry, parsed.files)
     if dup:

@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import manage_views, views
+from . import manage_views, therapist_views, views
 
 app_name = "records"
 
@@ -20,4 +20,6 @@ urlpatterns = [
     path("reports/therapists/", manage_views.therapist_report, name="report_therapists"),
     path("reports/leave/", manage_views.leave_report, name="report_leave"),
     path("export/", manage_views.export, name="export"),
+    path("my-day/", therapist_views.therapist_home, name="therapist_home"),
+    path("my-day/send/", therapist_views.therapist_submit, name="therapist_submit"),
 ]
