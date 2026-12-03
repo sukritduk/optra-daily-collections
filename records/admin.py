@@ -14,6 +14,15 @@ class AttachmentTypeInline(admin.TabularInline):
     model = AttachmentType
     extra = 0
 
+    def formfield_for_foreignkey(self, db_field, request, **kwargs):
+        # Only offer the payment methods of the clinic being edited. On a new
+        # clinic there are none saved yet: save first, then link them.
+        if db_field.name == "payment_method":
+            obj_id = request.resolver_match.kwargs.get("object_id") if request.resolver_match else None
+            kwargs["queryset"] = PaymentMethod.objects.filter(clinic_id=obj_id) if obj_id else PaymentMethod.objects.none()
+            kwargs.setdefault("help_text", "Only this clinic's payment methods. On a new clinic, save first, then come back to choose.")
+        return super().formfield_for_foreignkey(db_field, request, **kwargs)
+
 
 @admin.register(Clinic)
 class ClinicAdmin(admin.ModelAdmin):
