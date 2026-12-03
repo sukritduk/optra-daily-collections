@@ -54,11 +54,13 @@
   }
   function refreshRow(row) {
     if (!row) return;
-    var zero = rowTotal(row) === 0;
     var line = row.querySelector(".status-line");
     var sel = row.querySelector("select.status");
+    if (!line || !sel) return;  // rows the therapist already sent have no inputs
+    var zero = rowTotal(row) === 0;
     row.classList.toggle("zero", zero && !!sel.value);
-    line.hidden = !(zero && sel.value);
+    // Also show the choice when the server flagged this row, so it can be fixed in place.
+    line.hidden = !(zero && (sel.value || line.classList.contains("has-error")));
     if (!zero) sel.value = "";
   }
   function bindRow(row) {
@@ -66,7 +68,7 @@
     var rm = row.querySelector(".remove-row");
     if (rm) rm.addEventListener("click", function () { row.remove(); });
   }
-  form.querySelectorAll(".therapist").forEach(bindRow);
+  form.querySelectorAll(".therapist:not(.therapist-locked)").forEach(bindRow);
 
   var addBtn = document.getElementById("add-therapist-btn");
   if (addBtn) {
@@ -186,7 +188,7 @@
       box.appendChild(div);
       return;
     }
-    var zeroRows = Array.prototype.filter.call(form.querySelectorAll(".therapist"), function (row) {
+    var zeroRows = Array.prototype.filter.call(form.querySelectorAll(".therapist:not(.therapist-locked)"), function (row) {
       var half = row.querySelector("input.half");
       return rowTotal(row) === 0 && !row.querySelector("select.status").value && !(half && half.checked);
     });
