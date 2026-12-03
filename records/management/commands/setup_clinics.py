@@ -49,7 +49,7 @@ class Command(BaseCommand):
                 kind = "card" if "pos" in low else "upi" if "upi" in low else None
                 method = PaymentMethod.objects.filter(clinic=clinic, kind=kind).first() if kind else None
                 AttachmentType.objects.get_or_create(
-                    clinic=clinic, name=name, defaults={"order": i, "payment_method": method}
+                    clinic=clinic, name=name, defaults={"order": i, "payment_method": method, "only_on_busy_days": "invoice" in low}
                 )
             for name in spec["therapists"]:
                 t, _ = Therapist.objects.get_or_create(name=name, defaults={"active_from": date(2020, 1, 1)})

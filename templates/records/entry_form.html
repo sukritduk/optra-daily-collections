@@ -46,10 +46,10 @@
 
   <div class="card">
     <h2 class="card-title"><svg class="ic"><use href="#i-camera"/></svg>Photos and screenshots</h2>
-    <p class="muted small">Every item marked * must be attached. A payment screenshot is only needed when that payment has money in it. Photos or screenshots (JPG, PNG, HEIC) or PDF, up to 10 MB each.</p>
+    <p class="muted small">Every item marked * must be attached. A payment screenshot is only needed when that payment has money in it.{% if has_busy_only %} The invoice screenshot is not needed on a day with no collection and no sessions.{% endif %} Photos or screenshots (JPG, PNG, HEIC) or PDF, up to 10 MB each.</p>
     {% for a in attachments %}
-    <div class="attach {% if a.error %}has-error{% endif %}"{% if a.type.payment_method_id %} data-method="pay_{{ a.type.payment_method_id }}"{% endif %}>
-      <label for="{{ a.name }}">{{ a.type.name }}{% if a.type.required %}<span class="req-mark"> *</span>{% endif %}{% if a.type.payment_method_id %}<span class="muted small not-needed"> (not needed: no {{ a.type.payment_method.name }} today)</span>{% endif %}</label>
+    <div class="attach {% if a.error %}has-error{% endif %}"{% if a.type.payment_method_id %} data-method="pay_{{ a.type.payment_method_id }}"{% endif %}{% if a.type.only_on_busy_days %} data-busy="1"{% endif %}>
+      <label for="{{ a.name }}">{{ a.type.name }}{% if a.type.required %}<span class="req-mark"> *</span>{% endif %}{% if a.type.payment_method_id %}<span class="muted small not-needed"> (not needed: no {{ a.type.payment_method.name }} today)</span>{% elif a.type.only_on_busy_days %}<span class="muted small not-needed"> (not needed: no collection or sessions today)</span>{% endif %}</label>
       {% for ex in a.existing %}
       <div class="existing-file"><a href="{% url 'records:attachment_file' ex.att.id %}" target="_blank" rel="noopener">{{ ex.att.original_name }}</a>
         <label><input type="checkbox" name="remove_att" value="{{ ex.att.id }}" class="remove-att" {% if ex.removed %}checked{% endif %}> remove</label></div>

@@ -21,14 +21,24 @@
     document.getElementById("total").textContent = inr(t);
   }
   // A payment screenshot is only required when that payment has money in it.
+  // A "busy days only" file (the invoice screenshot) is skipped on a day with
+  // no money collected and no sessions.
+  function dayIsBusy() {
+    var busy = false;
+    form.querySelectorAll("input.amount").forEach(function (i) { if (parseAmount(i.value) > 0) busy = true; });
+    form.querySelectorAll(".therapist input.count").forEach(function (i) { if (parseInt(i.value, 10) > 0) busy = true; });
+    form.querySelectorAll(".therapist[data-sessions]").forEach(function (r) { if (parseInt(r.dataset.sessions, 10) > 0) busy = true; });
+    return busy;
+  }
   function attachmentNeeded(box) {
+    if (box.dataset.busy && !dayIsBusy()) return false;
     var m = box.dataset.method;
     if (!m) return true;
     var amt = form.querySelector('input[name="' + m + '"]');
     return !amt || parseAmount(amt.value) > 0;
   }
   function refreshAttachments() {
-    form.querySelectorAll(".attach[data-method]").forEach(function (box) {
+    form.querySelectorAll(".attach[data-method], .attach[data-busy]").forEach(function (box) {
       var need = attachmentNeeded(box);
       box.classList.toggle("optional", !need);
       var star = box.querySelector(".req-mark"), note = box.querySelector(".not-needed");
@@ -38,7 +48,7 @@
   }
   form.addEventListener("input", function (e) {
     if (e.target.classList.contains("amount")) { updateTotal(); refreshAttachments(); }
-    if (e.target.classList.contains("count") || e.target.classList.contains("half")) refreshRow(e.target.closest(".therapist"));
+    if (e.target.classList.contains("count") || e.target.classList.contains("half")) { refreshRow(e.target.closest(".therapist")); refreshAttachments(); }
   });
   updateTotal();
   refreshAttachments();
@@ -66,7 +76,7 @@
   function bindRow(row) {
     refreshRow(row);
     var rm = row.querySelector(".remove-row");
-    if (rm) rm.addEventListener("click", function () { row.remove(); });
+    if (rm) rm.addEventListener("click", function () { row.remove(); refreshAttachments(); });
   }
   form.querySelectorAll(".therapist:not(.therapist-locked)").forEach(bindRow);
 
