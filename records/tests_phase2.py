@@ -123,6 +123,29 @@ class TherapistTests(AdminToolsBase):
     def test_user_cannot_manage(self):
         c = verified_client(self.client, self.user)
         self.assertEqual(c.get(reverse("records:therapists")).status_code, 403)
+        self.assertEqual(c.post(reverse("records:therapists"), {"action": "up", "id": 1}).status_code, 403)
+
+    def test_reorder_moves_name_on_form_and_dashboard(self):
+        c = verified_client(self.client, self.admin)
+        names = [t.name for t in self.optra.roster_on(self.today)]
+        last = Therapist.objects.get(name=names[-1])
+        for _ in range(len(names) - 1):
+            c.post(reverse("records:therapists"), {"action": "up", "id": last.id})
+        new = [t.name for t in self.optra.roster_on(self.today)]
+        self.assertEqual(new, [names[-1]] + names[:-1])
+        # moving the first one up again changes nothing
+        c.post(reverse("records:therapists"), {"action": "up", "id": last.id})
+        self.assertEqual([t.name for t in self.optra.roster_on(self.today)], new)
+        c.post(reverse("records:therapists"), {"action": "down", "id": last.id})
+        self.assertEqual([t.name for t in self.optra.roster_on(self.today)], [names[0], names[-1]] + names[1:-1])
+        page = c.get(self.url(self.optra, self.today)).content.decode()
+        positions = [page.index(f'data-name="{n}"') for n in [names[0], names[-1]] + names[1:-1]]
+        self.assertEqual(positions, sorted(positions))
+        self.make_entry()
+        dash = c.get(reverse("records:dashboard")).content.decode()
+        positions = [dash.index(f"<td>{n}") for n in [names[0], names[-1]] + names[1:-1]]
+        self.assertEqual(positions, sorted(positions))
+        self.assertTrue(AuditLog.objects.filter(action="therapist_reordered").exists())
 
 
 class ReportExportTests(AdminToolsBase):

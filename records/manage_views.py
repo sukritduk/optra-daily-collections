@@ -172,12 +172,25 @@ def therapist_list(request):
             if not name or not chosen:
                 messages.error(request, "Enter a name and choose at least one clinic.")
             else:
-                t = Therapist.objects.create(name=name[:120], active_from=start)
+                last = Therapist.objects.order_by("-sort_order").values_list("sort_order", flat=True).first() or 0
+                t = Therapist.objects.create(name=name[:120], active_from=start, sort_order=last + 10)
                 t.clinics.set(chosen)
                 audit(request, "therapist_added", target=t.name, new={"clinics": [c.name for c in chosen], "from": start.isoformat()})
                 messages.success(request, f"Added {t.name}.")
             return redirect("records:therapists")
         t = get_object_or_404(therapists, pk=request.POST.get("id"))
+        if action in ("up", "down"):
+            ordered = list(therapists)
+            i = ordered.index(t)
+            j = i - 1 if action == "up" else i + 1
+            if 0 <= j < len(ordered):
+                ordered[i], ordered[j] = ordered[j], ordered[i]
+                for n, x in enumerate(ordered):
+                    if x.sort_order != (n + 1) * 10:
+                        x.sort_order = (n + 1) * 10
+                        x.save(update_fields=["sort_order"])
+                audit(request, "therapist_reordered", target=t.name, new={"order": [x.name for x in ordered]})
+            return redirect("records:therapists")
         if action == "remove":
             end = _parse_date(request.POST.get("active_to"), timezone.localdate() - timedelta(days=1))
             t.active_to = end
@@ -222,7 +235,7 @@ def therapist_report(request):
     rows = (SessionRow.objects.filter(entry__clinic__in=clinics, entry__date__gte=start, entry__date__lte=end)
             .select_related("therapist", "entry"))
     data = OrderedDict()
-    for r in sorted(rows, key=lambda r: r.therapist.name):
+    for r in sorted(rows, key=lambda r: (r.therapist.sort_order, r.therapist.name)):
         d = data.setdefault(r.therapist, {"s30": 0, "s60": 0, "home": 0, "group": 0, "total": 0, "days": 0,
                                           "leave": 0, "half_day": 0, "week_off": 0, "ncns": 0, "no_patients": 0})
         for k in ("s30", "s60", "home", "group"):
@@ -247,7 +260,7 @@ def leave_report(request):
         start = today.replace(day=1)
     rows = (SessionRow.objects.filter(entry__clinic__in=clinics, entry__date__gte=start, entry__date__lte=end)
             .exclude(status=DayStatus.PRESENT).select_related("therapist", "entry__clinic")
-            .order_by("therapist__name", "entry__date"))
+            .order_by("therapist__sort_order", "therapist__name", "entry__date"))
     data = OrderedDict()
     for r in rows:
         d = data.setdefault(r.therapist, {"leave": 0, "half_day": 0, "week_off": 0, "ncns": 0, "no_patients": 0, "days": []})

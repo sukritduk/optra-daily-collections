@@ -84,11 +84,14 @@ class Therapist(models.Model):
     active_to = models.DateField(
         null=True, blank=True, help_text="Set this to remove the therapist from the form. Past records stay."
     )
+    sort_order = models.PositiveIntegerField(
+        default=0, help_text="Position on the dashboard, entry form and reports (smallest first)."
+    )
 
     objects = TherapistQuerySet.as_manager()
 
     class Meta:
-        ordering = ["name"]
+        ordering = ["sort_order", "name"]
 
     def __str__(self):
         return self.name
@@ -194,7 +197,7 @@ class SessionRow(models.Model):
 
     class Meta:
         unique_together = [("entry", "therapist")]
-        ordering = ["therapist__name"]
+        ordering = ["therapist__sort_order", "therapist__name"]
 
     @property
     def total(self):

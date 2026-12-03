@@ -2,12 +2,16 @@
 {% block title %}Therapists{% endblock %}
 {% block content %}
 <h1>Therapists</h1>
+<p class="subtitle">Use ↑ ↓ to set the order names appear on the dashboard, the entry form and reports.</p>
 <div class="card table-wrap">
   <table>
-    <tr><th>Name</th><th>Clinics</th><th>On the form</th><th></th></tr>
+    <tr><th class="order-col">Order</th><th>Name</th><th>Clinics</th><th>On the form</th><th></th></tr>
     {% for t in therapists %}
     <tr>
-      <td>{{ t.name }}</td>
+      <td class="order-col"><form method="post" class="order-btns">{% csrf_token %}<input type="hidden" name="id" value="{{ t.id }}">
+        <button class="btn secondary small" name="action" value="up" aria-label="Move {{ t.name }} up" {% if forloop.first %}disabled{% endif %}>↑</button>
+        <button class="btn secondary small" name="action" value="down" aria-label="Move {{ t.name }} down" {% if forloop.last %}disabled{% endif %}>↓</button></form></td>
+      <td><strong>{{ t.name }}</strong></td>
       <td>{% for c in t.clinics.all %}{{ c.name }}{% if not forloop.last %}, {% endif %}{% endfor %}</td>
       <td>{% if t.is_current %}<span class="pill ok">Yes, since {{ t.active_from|date:"j M Y" }}</span>{% elif t.active_to %}<span class="pill">Removed after {{ t.active_to|date:"j M Y" }}</span>{% else %}<span class="pill warn">Starts {{ t.active_from|date:"j M Y" }}</span>{% endif %}</td>
       <td>

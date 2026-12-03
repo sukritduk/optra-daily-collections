@@ -72,7 +72,7 @@ def month_summary(clinic, start, end):
     rows = (SessionRow.objects.filter(entry__in=entries)
             .values("therapist").annotate(s30=Sum("s30"), s60=Sum("s60"), home=Sum("home"), group=Sum("group")))
     therapists = {t.id: t for t in Therapist.objects.filter(id__in=[r["therapist"] for r in rows])}
-    for r in sorted(rows, key=lambda r: therapists[r["therapist"]].name):
+    for r in sorted(rows, key=lambda r: (therapists[r["therapist"]].sort_order, therapists[r["therapist"]].name)):
         t = therapists[r["therapist"]]
         total = r["s30"] + r["s60"] + r["home"] + r["group"]
         therapist_rows[t] = {**r, "total": total}

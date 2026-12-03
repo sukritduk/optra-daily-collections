@@ -281,3 +281,6 @@ body.signed-out .narrow { margin-top: 18px; padding: 28px; box-shadow: var(--sha
 details > summary { cursor: pointer; font-weight: 600; color: var(--ink-2); padding: 6px 0; }
 details pre { font-size: .85rem; border: 1px solid var(--line); }
 code { background: #f2f4f7; border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px; font-size: .85em; }
+.order-col { width: 1%; white-space: nowrap; }
+.order-btns { display: flex; gap: 4px; margin: 0; }
+.order-btns .btn.small { width: 34px; min-height: 34px; padding: 0; font-size: 1rem; }
