@@ -1,4 +1,7 @@
 """The end-of-day Telegram summary text."""
+from django.conf import settings
+from django.urls import reverse
+
 from records.models import Attachment, DailyEntry, DayStatus
 from records.services import format_rupees
 
@@ -22,6 +25,7 @@ def build_summary(day, clinics, heading="Daily summary"):
             continue
         state = "Late" if e.is_late else "Submitted"
         lines.append(f"✅ {clinic.name}: {state}" + (" (checked)" if e.checked_at else ""))
+        lines.append(f"   Photos: {settings.SITE_URL}{reverse('records:entry_detail', args=[e.id])}")
         total = e.total_paise
         grand += total
         parts = ", ".join(f"{p.method.name} {format_rupees(p.amount_paise)}" for p in e.payments.all())

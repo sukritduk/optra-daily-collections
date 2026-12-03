@@ -24,6 +24,11 @@ _load_env_file()
 SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "dev-only-insecure-key-change-me")
 DEBUG = os.environ.get("DJANGO_DEBUG", "1") == "1"
 ALLOWED_HOSTS = [h for h in os.environ.get("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1,testserver").split(",") if h]
+# Public address of the site, for links in Telegram messages.
+SITE_URL = os.environ.get("SITE_URL") or next(
+    (f"https://{h.lstrip('.')}" for h in ALLOWED_HOSTS if h not in ("localhost", "127.0.0.1", "testserver", "*")),
+    "http://localhost:8000",
+).rstrip("/")
 
 INSTALLED_APPS = [
     "django.contrib.admin",

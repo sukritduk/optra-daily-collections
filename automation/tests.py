@@ -7,6 +7,7 @@ from io import BytesIO
 from unittest import mock
 
 from cryptography.fernet import Fernet
+from django.conf import settings
 from django.test import override_settings
 from django.urls import reverse
 from django.utils import timezone
@@ -92,6 +93,8 @@ class SummaryTests(AutomationBase):
         self.assertIn(f"{t.name}: Leave", text)
         self.assertIn("Total sessions: 30", text)  # 5 therapists x 6
         self.assertIn("All good", text)  # note
+        entry = DailyEntry.objects.get(clinic=self.optra, date=self.today)
+        self.assertIn(f"Photos: {settings.SITE_URL}/entries/{entry.id}/", text)
 
     def test_sent_at_930_to_admins_only_and_once(self):
         self.make_entry()
