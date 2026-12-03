@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
 <link rel="icon" type="image/png" href="{% static 'icons/favicon-48.png' %}">
-<link rel="stylesheet" href="{% static 'app.css' %}?v=8">
+<link rel="stylesheet" href="{% static 'app.css' %}?v=9">
 </head>
 <body class="{% if user.is_authenticated and user.is_verified %}signed-in{% else %}signed-out{% endif %}{% if user.is_therapist %} no-tabbar{% endif %}">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -53,17 +53,17 @@
     <nav class="main-nav">
       {% with p=request.resolver_match.url_name %}
       {% if user.is_therapist %}
-      <a href="{% url 'records:therapist_home' %}" class="active"><svg class="ic"><use href="#i-physio"/></svg>My day</a>
+      <a href="{% url 'records:therapist_home' %}" class="active"><svg class="ic"><use href="#i-physio"/></svg><span class="nl">My day</span></a>
       {% else %}
-      <a href="{% url 'records:dashboard' %}" class="{% if p == 'dashboard' %}active{% endif %}"><svg class="ic"><use href="#i-home"/></svg>Dashboard</a>
+      <a href="{% url 'records:dashboard' %}" class="{% if p == 'dashboard' %}active{% endif %}"><svg class="ic"><use href="#i-home"/></svg><span class="nl">Dashboard</span></a>
       {% endif %}
-      {% if can.submit_entry %}<a href="{% url 'records:entry_start' %}" class="{% if p == 'entry_start' or p == 'entry_new' %}active{% endif %}"><svg class="ic"><use href="#i-plus"/></svg>New entry</a>{% endif %}
-      {% if can.view_dashboard %}<a href="{% url 'records:entry_list' %}" class="{% if p == 'entry_list' or p == 'entry_detail' %}active{% endif %}"><svg class="ic"><use href="#i-list"/></svg>Past entries</a>{% endif %}
-      {% if can.mark_checked %}<a href="{% url 'records:unchecked' %}" class="{% if p == 'unchecked' %}active{% endif %}"><svg class="ic"><use href="#i-check"/></svg>To check</a>{% endif %}
-      {% if can.reports %}<a href="{% url 'records:report_therapists' %}" class="{% if p == 'report_therapists' or p == 'report_leave' %}active{% endif %}"><svg class="ic"><use href="#i-chart"/></svg>Reports</a>{% endif %}
+      {% if can.submit_entry %}<a href="{% url 'records:entry_start' %}" class="{% if p == 'entry_start' or p == 'entry_new' %}active{% endif %}"><svg class="ic"><use href="#i-plus"/></svg><span class="nl">New entry</span></a>{% endif %}
+      {% if can.view_dashboard %}<a href="{% url 'records:entry_list' %}" class="{% if p == 'entry_list' or p == 'entry_detail' %}active{% endif %}"><svg class="ic"><use href="#i-list"/></svg><span class="nl">Past entries</span></a>{% endif %}
+      {% if can.mark_checked %}<a href="{% url 'records:unchecked' %}" class="{% if p == 'unchecked' %}active{% endif %}"><svg class="ic"><use href="#i-check"/></svg><span class="nl">To check</span></a>{% endif %}
+      {% if can.reports %}<a href="{% url 'records:report_therapists' %}" class="{% if p == 'report_therapists' or p == 'report_leave' %}active{% endif %}"><svg class="ic"><use href="#i-chart"/></svg><span class="nl">Reports</span></a>{% endif %}
       {% if can.corporate_logs %}
       <details class="nav-group{% if request.resolver_match.app_name == 'corporate' %} active{% endif %}">
-        <summary><svg class="ic"><use href="#i-building"/></svg>Corporate log ▾</summary>
+        <summary><svg class="ic"><use href="#i-building"/></svg><span class="nl">Corporate log&nbsp;▾</span></summary>
         <div class="nav-menu">
           {% for c in corporate_menu %}<a href="{% url 'corporate:detail' c.id %}">{{ c.name }}</a>{% endfor %}
           <a href="{% url 'corporate:index' %}">All corporates</a>
@@ -71,11 +71,11 @@
         </div>
       </details>
       {% endif %}
-      {% if can.export %}<a href="{% url 'records:export' %}" class="{% if p == 'export' %}active{% endif %}"><svg class="ic"><use href="#i-download"/></svg>Download</a>{% endif %}
-      {% if can.manage_therapists %}<a href="{% url 'records:therapists' %}" class="{% if p == 'therapists' %}active{% endif %}"><svg class="ic"><use href="#i-physio"/></svg>Therapists</a>{% endif %}
-      {% if can.manage_users %}<a href="{% url 'accounts:users' %}" class="{% if p == 'users' or p == 'user_edit' or p == 'user_new' %}active{% endif %}"><svg class="ic"><use href="#i-users"/></svg>People</a>{% endif %}
-      {% if can.system_settings %}<a href="{% url 'automation:system' %}" class="{% if p == 'system' %}active{% endif %}"><svg class="ic"><use href="#i-gear"/></svg>System</a>{% endif %}
-      {% if user.is_superadmin %}<a href="/settings/"><svg class="ic"><use href="#i-sliders"/></svg>Settings</a>{% endif %}
+      {% if can.export %}<a href="{% url 'records:export' %}" class="{% if p == 'export' %}active{% endif %}"><svg class="ic"><use href="#i-download"/></svg><span class="nl">Download</span></a>{% endif %}
+      {% if can.manage_therapists %}<a href="{% url 'records:therapists' %}" class="{% if p == 'therapists' %}active{% endif %}"><svg class="ic"><use href="#i-physio"/></svg><span class="nl">Therapists</span></a>{% endif %}
+      {% if can.manage_users %}<a href="{% url 'accounts:users' %}" class="{% if p == 'users' or p == 'user_edit' or p == 'user_new' %}active{% endif %}"><svg class="ic"><use href="#i-users"/></svg><span class="nl">People</span></a>{% endif %}
+      {% if can.system_settings %}<a href="{% url 'automation:system' %}" class="{% if p == 'system' %}active{% endif %}"><svg class="ic"><use href="#i-gear"/></svg><span class="nl">System</span></a>{% endif %}
+      {% if user.is_superadmin %}<a href="/settings/"><svg class="ic"><use href="#i-sliders"/></svg><span class="nl">Settings</span></a>{% endif %}
       <span class="nav-sep mobile-only"></span>
       <a href="{% url 'accounts:account' %}" class="user-link mobile-only {% if p == 'account' %}active{% endif %}"><span class="avatar">{{ user|stringformat:"s"|slice:":1"|upper }}</span><span class="user-name">{{ user }}</span></a>
       {% endwith %}
