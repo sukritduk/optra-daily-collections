@@ -351,3 +351,11 @@ tr.missing td { background: #fff6ed; }
   .main-nav .nav-menu { padding-left: 26px; }
   .corp-fields { grid-template-columns: repeat(2, 1fr); }
 }
+
+/* New patients assigned (not a session) */
+.therapist .newpt { display: flex; align-items: center; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
+.therapist .newpt label { margin: 0; font-size: .82rem; font-weight: 600; color: var(--ink-2); }
+.therapist .newpt input { width: 90px; text-align: center; font-weight: 600; font-variant-numeric: tabular-nums; }
+.therapist .newpt .field-error { flex-basis: 100%; }
+.counts .newpt-own { grid-column: span 2; }
+.counts .newpt-own label { white-space: normal; }

@@ -9,6 +9,11 @@
     </div>
     {% endfor %}
   </div>
+  <div class="newpt {% if r.new.error %}has-error{% endif %}">
+    <label for="{{ r.new.name }}">New patients assigned <span class="cap">(0 to {{ new_max }})</span></label>
+    <input type="number" inputmode="numeric" min="0" max="{{ new_max }}" step="1" id="{{ r.new.name }}" name="{{ r.new.name }}" value="{{ r.new.value }}" placeholder="0" class="newcount">
+    {% if r.new.error %}<div class="field-error">{{ r.new.error }}</div>{% endif %}
+  </div>
   <label class="half-label"><input type="checkbox" name="half_{{ r.therapist.id }}" class="half" {% if r.half %}checked{% endif %}> Half-day leave</label>
   <div class="status-line {% if r.status_error %}has-error{% endif %}" hidden>
     Day status: <select name="status_{{ r.therapist.id }}" class="status">

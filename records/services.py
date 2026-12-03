@@ -99,6 +99,12 @@ SESSION_FIELDS = [
 ]
 
 
+NEW_PATIENTS_MAX = 10
+NEW_PATIENTS_LABEL = "New patients assigned"
+# Days off: no new patients can be assigned.
+OFF_STATUSES = (DayStatus.LEAVE, DayStatus.WEEK_OFF, DayStatus.NCNS)
+
+
 def parse_count(raw, cap):
     raw = (raw or "").strip()
     if raw == "":
@@ -169,6 +175,10 @@ def parse_entry(post, files, clinic, day, existing=None, locked=None):
             if err:
                 result.errors[f"{key}_{t.id}"] = err
             row[key] = n or 0
+        n, err = parse_count(post.get(f"new_{t.id}"), NEW_PATIENTS_MAX)
+        if err:
+            result.errors[f"new_{t.id}"] = err
+        row["new_patients"] = n or 0
         total = row["s30"] + row["s60"] + row["home"] + row["group"]
         status = post.get(f"status_{t.id}") or ""
         if post.get(f"half_{t.id}") in ("on", "1", DayStatus.HALF_DAY):
@@ -186,6 +196,8 @@ def parse_entry(post, files, clinic, day, existing=None, locked=None):
                     "Clear the sessions or the status."
                 )
             row["status"] = DayStatus.PRESENT
+        if row["new_patients"] and row["status"] in OFF_STATUSES and f"new_{t.id}" not in result.errors:
+            result.errors[f"new_{t.id}"] = f"{t.name} is marked {DayStatus(row['status']).label}, so new patients must be 0."
         result.sessions.append(row)
 
     existing_types = set()
@@ -227,6 +239,10 @@ def parse_therapist_day(post, clinic):
         if err:
             errors[key] = err
         values[key] = n or 0
+    n, err = parse_count(post.get("new_patients"), NEW_PATIENTS_MAX)
+    if err:
+        errors["new_patients"] = err
+    values["new_patients"] = n or 0
     status = post.get("status") or ""
     if status not in [s.value for s in THERAPIST_STATUSES]:
         errors["status"] = "Choose how your day was."
@@ -234,6 +250,8 @@ def parse_therapist_day(post, clinic):
     total = sum(values[k] for k in ("s30", "s60", "home", "group"))
     if status in (DayStatus.LEAVE, DayStatus.WEEK_OFF, DayStatus.NO_PATIENTS) and total:
         errors["status"] = f"You chose {DayStatus(status).label}, so sessions must be 0."
+    if status in OFF_STATUSES and values["new_patients"]:
+        errors["new_patients"] = f"You chose {DayStatus(status).label}, so new patients must be 0."
     if status == DayStatus.PRESENT and total == 0 and not errors:
         errors["status"] = "No sessions entered. Enter your sessions, or choose Present, no patients."
     values["status"] = status
@@ -251,6 +269,7 @@ def day_record(therapist, day):
     if row:
         return {"status": row.status, "status_label": row.get_status_display(), "total": row.total,
                 "s30": row.s30, "s60": row.s60, "home": row.home, "group": row.group,
+                "new_patients": row.new_patients,
                 "by_therapist": row.from_therapist, "when": None}
     rep = TherapistDay.objects.filter(therapist=therapist, date=day).first()
     if rep:

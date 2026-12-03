@@ -167,7 +167,8 @@ class DailyEntry(models.Model):
             "payments": {p.method.name: p.amount_paise for p in self.payments.select_related("method")},
             "sessions": {
                 r.therapist.name: {
-                    "30": r.s30, "60": r.s60, "home": r.home, "group": r.group, "status": r.status,
+                    "30": r.s30, "60": r.s60, "home": r.home, "group": r.group,
+                    "new_patients": r.new_patients, "status": r.status,
                 }
                 for r in self.sessions.select_related("therapist")
             },
@@ -211,6 +212,9 @@ class SessionRow(models.Model):
     s60 = models.PositiveSmallIntegerField("60 min", default=0)
     home = models.PositiveSmallIntegerField("Home visit", default=0)
     group = models.PositiveSmallIntegerField("Group", default=0)
+    new_patients = models.PositiveSmallIntegerField(
+        "New patients assigned", default=0, help_text="Not a session: not counted in the total."
+    )
     status = models.CharField(max_length=20, choices=DayStatus.choices, default=DayStatus.PRESENT)
     from_therapist = models.BooleanField(
         default=False, help_text="Filled in by the therapist from their own login, not by reception."
@@ -244,6 +248,7 @@ class TherapistDay(models.Model):
     s60 = models.PositiveSmallIntegerField("60 min", default=0)
     home = models.PositiveSmallIntegerField("Home visit", default=0)
     group = models.PositiveSmallIntegerField("Group", default=0)
+    new_patients = models.PositiveSmallIntegerField("New patients assigned", default=0)
     status = models.CharField(max_length=20, choices=DayStatus.choices, default=DayStatus.PRESENT)
     submitted_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
     submitted_at = models.DateTimeField(default=timezone.now)
@@ -262,7 +267,7 @@ class TherapistDay(models.Model):
         return self.s30 + self.s60 + self.home + self.group
 
     def counts(self):
-        return {k: getattr(self, k) for k in ("s30", "s60", "home", "group")}
+        return {k: getattr(self, k) for k in ("s30", "s60", "home", "group", "new_patients")}
 
 
 def attachment_path(instance, filename):

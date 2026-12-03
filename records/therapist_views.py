@@ -12,7 +12,7 @@ from accounts.models import audit
 
 from .models import THERAPIST_STATUSES, DailyEntry, DayStatus, SessionRow, TherapistDay
 from .services import (
-    SESSION_FIELDS, day_record, leave_days, parse_therapist_day, therapist_clinic, therapist_dates,
+    NEW_PATIENTS_MAX, SESSION_FIELDS, day_record, leave_days, parse_therapist_day, therapist_clinic, therapist_dates,
 )
 from .views import _parse_date, feature_required
 
@@ -30,6 +30,7 @@ def _day_card(therapist, clinic, day, post=None, errors=None):
     return {
         "day": day, "record": record, "active": active, "cells": cells,
         "status": post.get("status", ""), "status_error": (errors or {}).get("status"),
+        "new_value": post.get("new_patients", ""), "new_error": (errors or {}).get("new_patients"),
     }
 
 
@@ -75,7 +76,7 @@ def therapist_home(request, post_day=None, post=None, errors=None, corp_post=Non
     counts["leave_total"] = counts["leave"] + counts["half_day"] / 2
     return render(request, "records/therapist_home.html", {
         "therapist": therapist, "clinic": clinic, "cards": cards,
-        "statuses": [(s.value, s.label) for s in THERAPIST_STATUSES],
+        "statuses": [(s.value, s.label) for s in THERAPIST_STATUSES], "new_max": NEW_PATIENTS_MAX,
         "leave": [{"date": d, "status": s, "label": DayStatus(s).label} for d, s in days],
         "counts": counts, "since": start, "window": LEAVE_WINDOW_DAYS,
     }, status=400 if (errors or corp_post) else 200)
