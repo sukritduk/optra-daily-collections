@@ -11,6 +11,7 @@
   {% if c.record %}
     <p class="record-line">
       {% if c.record.total %}{% if c.record.s30 %}30 min: <strong>{{ c.record.s30 }}</strong> · {% endif %}{% if c.record.s60 %}60 min: <strong>{{ c.record.s60 }}</strong> · {% endif %}{% if c.record.home %}Home: <strong>{{ c.record.home }}</strong> · {% endif %}{% if c.record.group %}Group: <strong>{{ c.record.group }}</strong> · {% endif %}{% endif %}
+      New patients: <strong>{{ c.record.new_patients }}</strong> ·
       <span class="pill {% if c.record.status == 'present' %}ok{% else %}warn{% endif %}">{{ c.record.status_label }}</span>
     </p>
     <p class="muted small" style="margin:6px 0 0">{% if c.record.by_therapist %}Sent by you{% if c.record.when %} on {{ c.record.when|date:"j M, g:i A" }}{% endif %}{% else %}Recorded by reception{% endif %}. To change it, please ask an admin.</p>
@@ -32,6 +33,11 @@
         {% if x.error %}<div class="field-error">{{ x.error }}</div>{% endif %}
       </div>
       {% endfor %}
+      <div class="newpt-own {% if c.new_error %}has-error{% endif %}">
+        <label for="new-{{ forloop.counter }}">New patients assigned <span class="cap">(0 to {{ new_max }})</span></label>
+        <input type="number" inputmode="numeric" min="0" max="{{ new_max }}" step="1" id="new-{{ forloop.counter }}" name="new_patients" value="{{ c.new_value }}" placeholder="0" class="count">
+        {% if c.new_error %}<div class="field-error">{{ c.new_error }}</div>{% endif %}
+      </div>
     </div>
     <p class="muted small">No photo needed. Once sent, only an admin can change it.</p>
     <button class="btn big" type="submit">Send {% if forloop.first %}today{% else %}yesterday{% endif %} ({{ c.day|date:"j M" }})</button>

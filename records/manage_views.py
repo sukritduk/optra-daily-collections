@@ -38,6 +38,7 @@ def _initial_from_entry(entry):
         for key in ("s30", "s60", "home", "group"):
             v = getattr(r, key)
             data[f"{key}_{r.therapist_id}"] = str(v) if v else ""
+        data[f"new_{r.therapist_id}"] = str(r.new_patients) if r.new_patients else ""
         if r.status == DayStatus.HALF_DAY:
             data[f"half_{r.therapist_id}"] = "on"
         elif r.status != DayStatus.PRESENT:
@@ -84,7 +85,7 @@ def _save_edit(request, entry, parsed):
     for row in parsed.sessions:
         SessionRow.objects.update_or_create(
             entry=entry, therapist=row["therapist"],
-            defaults={k: row[k] for k in ("s30", "s60", "home", "group", "status")},
+            defaults={k: row[k] for k in ("s30", "s60", "home", "group", "new_patients", "status")},
         )
         keep.append(row["therapist"].id)
     entry.sessions.exclude(therapist_id__in=keep).delete()
@@ -236,16 +237,16 @@ def therapist_report(request):
             .select_related("therapist", "entry"))
     data = OrderedDict()
     for r in sorted(rows, key=lambda r: (r.therapist.sort_order, r.therapist.name)):
-        d = data.setdefault(r.therapist, {"s30": 0, "s60": 0, "home": 0, "group": 0, "total": 0, "days": 0,
+        d = data.setdefault(r.therapist, {"s30": 0, "s60": 0, "home": 0, "group": 0, "total": 0, "days": 0, "new_patients": 0,
                                           "leave": 0, "half_day": 0, "week_off": 0, "ncns": 0, "no_patients": 0})
-        for k in ("s30", "s60", "home", "group"):
+        for k in ("s30", "s60", "home", "group", "new_patients"):
             d[k] += getattr(r, k)
         d["total"] += r.total
         if r.status in (DayStatus.PRESENT, DayStatus.HALF_DAY, DayStatus.NO_PATIENTS):
             d["days"] += 1
         if r.status != DayStatus.PRESENT:
             d[r.status] += 1
-    totals = {k: sum(d[k] for d in data.values()) for k in ("s30", "s60", "home", "group", "total")}
+    totals = {k: sum(d[k] for d in data.values()) for k in ("s30", "s60", "home", "group", "total", "new_patients")}
     return render(request, "records/report_therapists.html", {
         "data": data, "totals": totals, "start": start, "end": end,
         "clinics": request.user.allowed_clinics(), "clinic_id": cid,
@@ -287,7 +288,8 @@ def _export_rows(start, end, clinics):
     coll_header = ["Date", "Clinic"] + method_names + ["Total", "Note", "Submitted by", "Submitted at", "Late",
                                                        "Same file warning", "Checked by"]
     coll = []
-    sess_header = ["Date", "Clinic", "Therapist", "30 min", "60 min", "Home visit", "Group", "Total", "Status"]
+    sess_header = ["Date", "Clinic", "Therapist", "30 min", "60 min", "Home visit", "Group", "Total",
+                   "New patients assigned", "Status"]
     sess = []
     for e in entries:
         amounts = {p.method.name: p.amount_paise / 100 for p in e.payments.all()}
@@ -299,7 +301,7 @@ def _export_rows(start, end, clinics):
         ])
         for r in e.sessions.all():
             sess.append([e.date, e.clinic.name, r.therapist.name, r.s30, r.s60, r.home, r.group, r.total,
-                         r.get_status_display()])
+                         r.new_patients, r.get_status_display()])
     return (coll_header, coll), (sess_header, sess), len(method_names)
 
 

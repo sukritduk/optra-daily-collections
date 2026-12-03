@@ -37,7 +37,7 @@ def build_summary(day, clinics, heading="Daily summary", corporate=False):
             total_sessions += clinic_sessions
             session_lines.append(f"{clinic.name}: {clinic_sessions} sessions")
             for r in rows:
-                counts = f"30m {r.s30}, 60m {r.s60}, home {r.home}, group {r.group} = {r.total}"
+                counts = f"30m {r.s30}, 60m {r.s60}, home {r.home}, group {r.group} = {r.total}, new pts {r.new_patients}"
                 if r.status == DayStatus.PRESENT:
                     session_lines.append(f"   {r.therapist.name}: {counts}")
                 elif r.status == DayStatus.HALF_DAY:

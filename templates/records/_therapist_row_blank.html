@@ -6,6 +6,10 @@
     <div><label>Home visit{% if caps.home is not None %} <span class="cap">(max {{ caps.home }})</span>{% endif %}</label><input type="number" inputmode="numeric" min="0" step="1" {% if caps.home is not None %}max="{{ caps.home }}"{% endif %} name="home_{{ t.id }}" class="count"></div>
     <div><label>Group <span class="cap">(max {{ caps.group }})</span></label><input type="number" inputmode="numeric" min="0" step="1" max="{{ caps.group }}" name="group_{{ t.id }}" class="count"></div>
   </div>
+  <div class="newpt">
+    <label>New patients assigned <span class="cap">(0 to {{ new_max }})</span></label>
+    <input type="number" inputmode="numeric" min="0" max="{{ new_max }}" step="1" name="new_{{ t.id }}" placeholder="0" class="newcount">
+  </div>
   <label class="half-label"><input type="checkbox" name="half_{{ t.id }}" class="half" > Half-day leave</label>
   <div class="status-line" hidden>
     Day status: <select name="status_{{ t.id }}" class="status">

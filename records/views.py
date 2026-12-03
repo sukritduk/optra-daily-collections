@@ -22,7 +22,7 @@ from .models import (
 )
 from .services import (
     SESSION_FIELDS, BadFile, check_entry_date, earliest_allowed_date, file_sha256, find_duplicates,
-    format_rupees, parse_entry, process_upload, therapist_reports_for, therapists_for_form,
+    NEW_PATIENTS_MAX, format_rupees, parse_entry, process_upload, therapist_reports_for, therapists_for_form,
 )
 
 
@@ -75,9 +75,10 @@ def month_summary(clinic, start, end):
     sums = {}
     status_counts = {}
     for qs in (SessionRow.objects.filter(entry__in=entries), pending):
-        for r in qs.values("therapist", "s30", "s60", "home", "group", "status"):
-            agg = sums.setdefault(r["therapist"], {"therapist": r["therapist"], "s30": 0, "s60": 0, "home": 0, "group": 0})
-            for k in ("s30", "s60", "home", "group"):
+        for r in qs.values("therapist", "s30", "s60", "home", "group", "new_patients", "status"):
+            agg = sums.setdefault(r["therapist"], {"therapist": r["therapist"], "s30": 0, "s60": 0, "home": 0, "group": 0,
+                                                   "new_patients": 0})
+            for k in ("s30", "s60", "home", "group", "new_patients"):
                 agg[k] += r[k]
             if r["status"] != DayStatus.PRESENT:
                 status_counts.setdefault(r["therapist"], {}).setdefault(r["status"], 0)
@@ -95,7 +96,8 @@ def month_summary(clinic, start, end):
         row["ncns"] = sc.get(DayStatus.NCNS, 0)
 
     total = sum(by_method.values())
-    session_totals = {k: sum(r[k] for r in therapist_rows.values()) for k in ("s30", "s60", "home", "group", "total")}
+    session_totals = {k: sum(r[k] for r in therapist_rows.values())
+                      for k in ("s30", "s60", "home", "group", "total", "new_patients")}
     return {
         "clinic": clinic,
         "entry_count": entries.count(),
@@ -210,6 +212,8 @@ def _form_context(clinic, day, user, post=None, parsed=None, extra_ids=(), entry
             "half": post.get(f"half_{t.id}") in ("on", "1", "half_day"),
             "status_error": parsed.errors.get(f"status_{t.id}") if parsed else None,
             "is_extra": t.id in extra_ids,
+            "new": {"name": f"new_{t.id}", "value": post.get(f"new_{t.id}", ""),
+                    "error": parsed.errors.get(f"new_{t.id}") if parsed else None},
         })
     methods = [{
         "method": m, "name": f"pay_{m.id}", "value": post.get(f"pay_{m.id}", ""),
@@ -231,6 +235,7 @@ def _form_context(clinic, day, user, post=None, parsed=None, extra_ids=(), entry
         "note": post.get("note", ""), "zero_statuses": [(s.value, s.label) for s in ZERO_DAY_STATUSES],
         "addable_therapists": addable, "parsed": parsed, "entry": entry,
         "is_late": day < timezone.localdate(),
+        "new_max": NEW_PATIENTS_MAX,
         "caps": {"s30": clinic.cap_30, "s60": clinic.cap_60, "home": clinic.cap_home, "group": clinic.cap_group},
     }
 
@@ -294,7 +299,7 @@ def _save_new_entry(request, clinic, day, parsed):
     for row in parsed.sessions:
         SessionRow.objects.create(
             entry=entry, therapist=row["therapist"], s30=row["s30"], s60=row["s60"],
-            home=row["home"], group=row["group"], status=row["status"],
+            home=row["home"], group=row["group"], new_patients=row.get("new_patients", 0), status=row["status"],
             from_therapist=row.get("from_therapist", False),
         )
     dup = _store_files(request, entry, parsed.files)
