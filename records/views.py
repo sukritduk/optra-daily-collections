@@ -240,6 +240,7 @@ def _form_context(clinic, day, user, post=None, parsed=None, extra_ids=(), entry
     addable = Therapist.objects.active_on(day).exclude(id__in=[t.id for t in therapists])
     return {
         "clinic": clinic, "day": day, "rows": rows, "methods": methods, "attachments": attachments,
+        "has_busy_only": any(a["type"].only_on_busy_days and a["type"].required for a in attachments),
         "note": post.get("note", ""), "zero_statuses": [(s.value, s.label) for s in ZERO_DAY_STATUSES],
         "addable_therapists": addable, "parsed": parsed, "entry": entry,
         "is_late": day < timezone.localdate(),

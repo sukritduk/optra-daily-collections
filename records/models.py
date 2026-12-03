@@ -63,6 +63,10 @@ class AttachmentType(models.Model):
         "PaymentMethod", on_delete=models.SET_NULL, null=True, blank=True, related_name="attachment_types",
         help_text="If set, this file is only needed on days when this payment method has money in it.",
     )
+    only_on_busy_days = models.BooleanField(
+        "Only on days with a collection or session", default=False,
+        help_text="Tick to skip this file on a day with no money collected and no sessions.",
+    )
     order = models.PositiveSmallIntegerField(default=0)
     active = models.BooleanField(default=True)
 
@@ -76,9 +80,11 @@ class AttachmentType(models.Model):
             from django.core.exceptions import ValidationError
             raise ValidationError({"payment_method": "Choose a payment method of this same clinic."})
 
-    def needed_for(self, payments):
-        """Is this file required, given {PaymentMethod: paise} for the day?"""
+    def needed_for(self, payments, sessions=0):
+        """Is this file required, given {PaymentMethod: paise} and the session total for the day?"""
         if not self.required:
+            return False
+        if self.only_on_busy_days and sessions <= 0 and not any(p > 0 for p in payments.values()):
             return False
         if self.payment_method_id is None:
             return True

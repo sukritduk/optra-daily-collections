@@ -206,13 +206,14 @@ def parse_entry(post, files, clinic, day, existing=None, locked=None):
         existing_types = set(
             existing.attachments.exclude(id__in=removed).values_list("type_id", flat=True)
         )
+    session_total = sum(r["s30"] + r["s60"] + r["home"] + r["group"] for r in result.sessions)
     for atype in clinic.active_attachment_types():
         uploaded = [f for f in files.getlist(f"att_{atype.id}") if f]
         for f in uploaded:
             err = check_upload(f)
             if err:
                 result.errors[f"att_{atype.id}"] = f"{f.name}: {err}"
-        if atype.needed_for(result.payments) and not uploaded and atype.id not in existing_types:
+        if atype.needed_for(result.payments, session_total) and not uploaded and atype.id not in existing_types:
             result.errors[f"att_{atype.id}"] = f"Attach the {atype.name}."
         if uploaded:
             result.files[atype] = uploaded
