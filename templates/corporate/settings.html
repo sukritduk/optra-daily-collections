@@ -32,7 +32,7 @@
     </table>
     {% if others %}
     <form method="post" class="inline-form" style="padding:0;border:0;box-shadow:none;margin:14px 0 0">{% csrf_token %}<input type="hidden" name="action" value="assign">
-      <div><label for="assign">Assign a physio</label><select id="assign" name="therapist">{% for t in others %}<option value="{{ t.id }}">{{ t.name }}{% with cl=t.clinics.all %}{% if cl %} ({{ cl.0.name }}){% else %} (corporate only){% endif %}{% endwith %}</option>{% endfor %}</select></div>
+      <div><label for="assign">Assign a physio</label><select id="assign" name="therapist">{% for t in others %}<option value="{{ t.id }}">{{ t.name }}{% with cl=t.clinics.all %}{% if cl %} ({% for x in cl %}{{ x.name }}{% if not forloop.last %}, {% endif %}{% endfor %}){% else %} (corporate only){% endif %}{% endwith %}</option>{% endfor %}</select></div>
       <div style="flex:0 0 auto"><button class="btn secondary">Assign</button></div>
     </form>
     {% endif %}

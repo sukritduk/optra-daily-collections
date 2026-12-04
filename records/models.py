@@ -262,7 +262,8 @@ class TherapistDay(models.Model):
     class Meta:
         ordering = ["-date", "therapist__sort_order"]
         constraints = [
-            models.UniqueConstraint(fields=["therapist", "date"], name="one_report_per_therapist_per_day")
+            # A therapist on two clinics sends one report for each clinic.
+            models.UniqueConstraint(fields=["therapist", "clinic", "date"], name="one_report_per_therapist_clinic_day")
         ]
 
     def __str__(self):

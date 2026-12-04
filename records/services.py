@@ -228,8 +228,9 @@ def therapist_dates(today=None):
     return [today, today - timedelta(days=1)]
 
 
-def therapist_clinic(therapist):
-    return therapist.clinics.filter(active=True).order_by("-has_roster", "name").first()
+def therapist_clinics(therapist):
+    """Every active clinic this therapist works at (some work at more than one)."""
+    return list(therapist.clinics.filter(active=True).order_by("id"))
 
 
 def parse_therapist_day(post, clinic):
@@ -259,35 +260,52 @@ def parse_therapist_day(post, clinic):
     return values, errors
 
 
-def day_record(therapist, day):
-    """What is on record for this therapist and day, wherever it came from.
+def day_record(therapist, day, clinic=None):
+    """What is on record for this therapist, day and clinic, wherever it came from.
 
     Returns a dict (status, counts, source, when) or None. The clinic's
     daily entry wins, because an admin may have corrected it there.
     """
-    row = (SessionRow.objects.filter(therapist=therapist, entry__date=day)
-           .select_related("entry").first())
+    rows = SessionRow.objects.filter(therapist=therapist, entry__date=day)
+    reps = TherapistDay.objects.filter(therapist=therapist, date=day)
+    if clinic is not None:
+        rows, reps = rows.filter(entry__clinic=clinic), reps.filter(clinic=clinic)
+    row = rows.select_related("entry").first()
     if row:
         return {"status": row.status, "status_label": row.get_status_display(), "total": row.total,
                 "s30": row.s30, "s60": row.s60, "home": row.home, "group": row.group,
                 "new_patients": row.new_patients,
                 "by_therapist": row.from_therapist, "when": None}
-    rep = TherapistDay.objects.filter(therapist=therapist, date=day).first()
+    rep = reps.first()
     if rep:
         return {"status": rep.status, "status_label": rep.get_status_display(), "total": rep.total,
                 **rep.counts(), "by_therapist": True, "when": rep.submitted_at}
     return None
 
 
+# For a therapist on two clinics, the day counts as the "most worked" status
+# either clinic shows: present at one clinic is not leave just because the
+# other clinic marked a week-off.
+_DAY_RANK = {DayStatus.PRESENT: 5, DayStatus.NO_PATIENTS: 5, DayStatus.HALF_DAY: 4,
+             DayStatus.LEAVE: 3, DayStatus.NCNS: 2, DayStatus.WEEK_OFF: 1}
+
+
 def leave_days(therapist, start, end):
     """[(date, status)] for leave, half-day and week-off between two dates, newest first."""
     wanted = [DayStatus.LEAVE, DayStatus.HALF_DAY, DayStatus.WEEK_OFF]
+    per_clinic = {}
+    for d, c, st in TherapistDay.objects.filter(
+            therapist=therapist, date__gte=start, date__lte=end).values_list("date", "clinic_id", "status"):
+        per_clinic[(d, c)] = st
+    # The clinic's entry wins over the therapist's own report for that clinic.
+    for d, c, st in SessionRow.objects.filter(
+            therapist=therapist, entry__date__gte=start, entry__date__lte=end
+    ).values_list("entry__date", "entry__clinic_id", "status"):
+        per_clinic[(d, c)] = st
     out = {}
-    for d, st in TherapistDay.objects.filter(therapist=therapist, date__gte=start, date__lte=end).values_list("date", "status"):
-        out[d] = st
-    # The clinic's entry wins over the therapist's own report.
-    for d, st in SessionRow.objects.filter(therapist=therapist, entry__date__gte=start, entry__date__lte=end).values_list("entry__date", "status"):
-        out[d] = st
+    for (d, _c), st in per_clinic.items():
+        if d not in out or _DAY_RANK.get(st, 0) > _DAY_RANK.get(out[d], 0):
+            out[d] = st
     return sorted(((d, st) for d, st in out.items() if st in wanted), reverse=True)
 
 
