@@ -16,6 +16,7 @@ urlpatterns = [
     path("entries/<int:pk>/delete/", manage_views.entry_delete, name="entry_delete"),
     path("entries/<int:pk>/check/", manage_views.entry_check, name="entry_check"),
     path("entries/unchecked/", manage_views.unchecked, name="unchecked"),
+    path("therapist-reports/<int:pk>/unlock/", manage_views.therapist_day_unlock, name="therapist_day_unlock"),
     path("therapists/", manage_views.therapist_list, name="therapists"),
     path("reports/therapists/", manage_views.therapist_report, name="report_therapists"),
     path("reports/leave/", manage_views.leave_report, name="report_leave"),

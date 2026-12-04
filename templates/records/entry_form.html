@@ -78,6 +78,9 @@
   </div>
   {% if not entry %}<p class="muted small">After submitting you cannot change this entry. An admin can correct it if needed.</p>{% endif %}
 </form>
+{% for r in rows %}{% if r.locked and r.can_unlock %}
+<form method="post" action="{% url 'records:therapist_day_unlock' r.locked.id %}" id="unlock-{{ r.locked.id }}" hidden>{% csrf_token %}</form>
+{% endif %}{% endfor %}
 
 <dialog id="zero-dialog">
   <h2 style="margin-top:0">Are you sure?</h2>

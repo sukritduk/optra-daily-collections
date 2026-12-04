@@ -3,7 +3,7 @@ turning on the roster for a second clinic hid the first one)."""
 from datetime import timedelta
 
 from accounts.models import Role, User
-from records.models import DayStatus, SessionRow, TherapistDay
+from records.models import DailyEntry, DayStatus, SessionRow, TherapistDay
 
 from django.test import Client
 from django.urls import reverse
@@ -100,3 +100,49 @@ class TwoClinicTherapistTests(EntryTestBase):
         r = c.get(self.home)
         self.assertEqual([(d["date"], d["status"]) for d in r.context["leave"]], [(y, DayStatus.LEAVE)])
         self.assertEqual(r.context["counts"]["week_off"], 0)
+
+
+class UnlockTherapistReportTests(EntryTestBase):
+    """Admins can remove a report a therapist sent, to fill the row themselves."""
+
+    def setUp(self):
+        super().setUp()
+        self.t1 = self.optra.roster_on(self.today).first()
+        self.tuser = User.objects.create_user("vignesh", password="x-very-long-pass-3", role=Role.THERAPIST,
+                                              therapist=self.t1)
+        verified_client(Client(), self.tuser).post(reverse("records:therapist_submit"), {
+            "day": self.today.isoformat(), "status": "present", "s30": "1", "s60": "1"})
+        self.rep = TherapistDay.objects.get()
+        self.unlock = reverse("records:therapist_day_unlock", args=[self.rep.id])
+
+    def test_admin_sees_button_and_unlocks(self):
+        a = verified_client(self.client, self.admin)
+        r = a.get(self.url(self.optra, self.today))
+        self.assertContains(r, "Change this row")
+        self.assertNotContains(r, f'name="s30_{self.t1.id}"')
+        r = a.post(self.unlock)
+        self.assertRedirects(r, self.url(self.optra, self.today))
+        self.assertFalse(TherapistDay.objects.exists())
+        r = a.get(self.url(self.optra, self.today))
+        self.assertContains(r, f'name="s30_{self.t1.id}"')
+        from accounts.models import AuditLog
+        log = AuditLog.objects.get(action="therapist_day_removed")
+        self.assertEqual(log.old_value["s30"], 1)
+
+    def test_reception_cannot_unlock(self):
+        c = verified_client(self.client, self.user)
+        self.assertNotContains(c.get(self.url(self.optra, self.today)), "Change this row")
+        self.assertEqual(c.post(self.unlock).status_code, 403)
+        self.assertEqual(verified_client(Client(), self.tuser).post(self.unlock).status_code, 403)
+        self.assertTrue(TherapistDay.objects.exists())
+
+    def test_get_does_nothing(self):
+        verified_client(self.client, self.admin).get(self.unlock)
+        self.assertTrue(TherapistDay.objects.exists())
+
+    def test_after_entry_sent_goes_to_edit(self):
+        a = verified_client(self.client, self.admin)
+        a.post(self.url(self.optra, self.today), self.valid_post(self.optra))
+        entry = DailyEntry.objects.get()
+        self.assertRedirects(a.post(self.unlock), reverse("records:entry_edit", args=[entry.id]))
+        self.assertTrue(TherapistDay.objects.exists())
