@@ -17,7 +17,7 @@ from openpyxl.utils import get_column_letter
 
 from accounts.models import audit
 
-from .models import Attachment, Clinic, DailyEntry, DayStatus, EntryPayment, SessionRow, Therapist
+from .models import Attachment, Clinic, DailyEntry, DayStatus, EntryPayment, SessionRow, Therapist, TherapistDay
 from .services import BadFile, format_rupees, parse_entry
 from .views import _form_context, _parse_date, _store_files, _visible_entries, feature_required
 
@@ -47,6 +47,28 @@ def _initial_from_entry(entry):
 
 
 # --- edit / delete -----------------------------------------------------------
+
+@require_POST
+@feature_required("edit_entries")
+def therapist_day_unlock(request, pk):
+    """Remove a report a therapist sent, before the clinic's entry exists, so an
+    admin can fill that row on the entry form. Once the entry exists, edit the
+    entry instead (it wins over the report)."""
+    rep = get_object_or_404(TherapistDay.objects.select_related("clinic", "therapist"), pk=pk)
+    if not request.user.can_access_clinic(rep.clinic):
+        raise PermissionDenied
+    entry = DailyEntry.objects.filter(clinic=rep.clinic, date=rep.date).first()
+    if entry:
+        messages.error(request, "This day's entry is already sent. Edit the entry to change the row.")
+        return redirect("records:entry_edit", pk=entry.pk)
+    old = {**rep.counts(), "status": rep.status, "clinic": rep.clinic.name,
+           "submitted_at": rep.submitted_at.isoformat()}
+    label = str(rep)
+    rep.delete()
+    audit(request, "therapist_day_removed", target=label, old=old)
+    messages.success(request, f"Removed {rep.therapist.name}'s report. Fill in the row below. The old values are kept in the audit log.")
+    return redirect("records:entry_new", clinic_id=rep.clinic_id, day=rep.date.isoformat())
+
 
 @feature_required("edit_entries")
 def entry_edit(request, pk):

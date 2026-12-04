@@ -203,7 +203,7 @@ def _form_context(clinic, day, user, post=None, parsed=None, extra_ids=(), entry
     rows = []
     for t in therapists:
         if t.id in locked:
-            rows.append({"therapist": t, "locked": locked[t.id]})
+            rows.append({"therapist": t, "locked": locked[t.id], "can_unlock": user.has_feature("edit_entries")})
             continue
         cells = []
         for key, label, cap_attr in SESSION_FIELDS:

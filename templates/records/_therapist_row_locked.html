@@ -3,5 +3,7 @@
   {% with d=r.locked %}
   <p class="locked-line">{% if d.total %}{% if d.s30 %}30 min: <strong>{{ d.s30 }}</strong> · {% endif %}{% if d.s60 %}60 min: <strong>{{ d.s60 }}</strong> · {% endif %}{% if d.home %}Home: <strong>{{ d.home }}</strong> · {% endif %}{% if d.group %}Group: <strong>{{ d.group }}</strong> · {% endif %}{% endif %}New patients: <strong>{{ d.new_patients }}</strong> · <strong>{{ d.get_status_display }}</strong></p>
   <p class="muted small" style="margin:4px 0 0">Sent {{ d.submitted_at|date:"j M, g:i A" }}. You don't need to fill this row. Only an admin can change it.</p>
+  {% if r.can_unlock %}<button type="submit" form="unlock-{{ d.id }}" class="btn secondary small" style="margin-top:8px"
+    onclick="return confirm('Remove {{ r.therapist.name|escapejs }}\'s report so you can fill this row yourself? Anything typed on this page will be cleared.')">Change this row</button>{% endif %}
   {% endwith %}
 </div>
