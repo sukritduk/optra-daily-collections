@@ -15,6 +15,14 @@
 </div>
 {% endif %}
 <div class="card">
+  <h2 style="margin-top:0">Signed-in devices</h2>
+  {% if request.session.long_sign_in %}<p>This device stays signed in until you press Sign out, or for {{ remember_days }} days after you last open the app.</p>{% else %}<p>This device signs out after 30 minutes without use.</p>{% endif %}
+  <form method="post" action="{% url 'accounts:sign_out_others' %}">{% csrf_token %}
+    <button class="btn secondary" type="submit">Sign out on all other devices</button>
+    <span class="muted small">Use this if you lose a phone or forgot to sign out somewhere.</span>
+  </form>
+</div>
+<div class="card">
   <h2>Backup codes</h2>
   <p>You have <strong>{{ backup_left }}</strong> unused backup codes.</p>
   <form method="post" action="{% url 'accounts:regenerate_backup_codes' %}">{% csrf_token %}
