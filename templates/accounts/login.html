@@ -9,7 +9,7 @@
     <label for="id_username">Username</label>{{ form.username }}
     <label for="id_password">Password</label>{{ form.password }}
     <label style="font-weight:400;margin-top:12px"><input type="checkbox" name="remember" value="1" {% if form.remember.value %}checked{% endif %}> Keep me signed in on this phone</label>
-    <p class="muted small" style="margin-top:2px">For admins on their own phone only. Stays signed in for {{ remember_days }} days after you last open the app. Leave it off on a shared clinic phone or computer.</p>
+    <p class="muted small" style="margin-top:2px">For admins and therapists on their own phone. Stays signed in for {{ remember_days }} days after you last open the app. Leave it off on a shared clinic phone or computer.</p>
     <p><button class="btn big" type="submit">Continue</button></p>
   </form>
   <p class="muted small">After your password you will be asked for the 6-digit code from your authenticator app.</p>

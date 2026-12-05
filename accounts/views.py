@@ -72,9 +72,10 @@ def login_view(request):
 
 
 def can_stay_signed_in(user):
-    """Only admins may keep a long sign-in. Receptionists share clinic phones
-    and PCs, so they keep the 30-minute idle sign-out."""
-    return user.is_admin_or_above
+    """Admins and therapists (own phones) may keep a long sign-in.
+    Receptionists share clinic phones and PCs, so they keep the 30-minute
+    idle sign-out."""
+    return user.is_admin_or_above or user.is_therapist
 
 
 def _finish_sign_in(request):
