@@ -14,6 +14,7 @@
         <form method="post" action="{% url 'accounts:user_action' u.id %}" style="display:inline">{% csrf_token %}
           <button class="btn secondary" name="action" value="reset_password">New password</button>
           {% if u.is_locked %}<button class="btn secondary" name="action" value="unlock">Unlock</button>{% endif %}
+          <button class="btn secondary" name="action" value="sign_out_everywhere" title="Ends every sign-in, e.g. for a lost phone">Sign out everywhere</button>
           {% if can.reset_two_step %}<button class="btn secondary" name="action" value="reset_two_step">Reset two-step</button>{% endif %}
         </form>
       </td>

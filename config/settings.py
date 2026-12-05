@@ -129,8 +129,11 @@ LOGIN_URL = "accounts:login"
 LOGIN_REDIRECT_URL = "records:dashboard"
 LOGOUT_REDIRECT_URL = "accounts:login"
 
-# Sign people out after 30 minutes idle.
+# Sign people out after 30 minutes idle (shared clinic phones and PCs).
 SESSION_COOKIE_AGE = 30 * 60
+# Admins who tick "Keep me signed in" at sign-in stay signed in on that
+# device until they go this long without opening the app (or press Sign out).
+REMEMBER_ME_DAYS = int(os.environ.get("REMEMBER_ME_DAYS", "30"))
 SESSION_SAVE_EVERY_REQUEST = True
 SESSION_EXPIRE_AT_BROWSER_CLOSE = True
 SESSION_COOKIE_HTTPONLY = True

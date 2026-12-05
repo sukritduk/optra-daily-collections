@@ -9,7 +9,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from records.views import feature_required
 
 from .models import FEATURES, ROLE_DEFAULTS, SUPERADMIN_ONLY, Role, User, audit
-from .views import reset_two_step
+from .views import end_sessions_for, reset_two_step
 
 
 def _manageable(request):
@@ -169,10 +169,15 @@ def user_action(request, pk):
         target.save(update_fields=["failed_logins", "locked_until"])
         audit(request, "user_unlocked", target=target.username)
         messages.success(request, f"{target} can sign in again.")
+    elif action == "sign_out_everywhere":
+        n = end_sessions_for(target)
+        audit(request, "signed_out_everywhere", target=target.username, new={"sessions": n})
+        messages.success(request, f"{target} is now signed out on every phone and computer.")
     elif action == "reset_two_step":
         if not request.user.has_feature("reset_two_step"):
             raise PermissionDenied
         reset_two_step(target)
+        end_sessions_for(target)
         audit(request, "two_step_reset", target=target.username)
         messages.success(request, f"{target} will scan a new QR code at their next sign-in.")
     return redirect("accounts:users")

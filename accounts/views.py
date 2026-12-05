@@ -4,6 +4,7 @@ from io import BytesIO
 import qrcode
 import qrcode.image.svg
 from django import forms
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import authenticate, login, logout, update_session_auth_hash
 from django.contrib.auth.decorators import login_required
@@ -24,6 +25,7 @@ BACKUP_CODE_COUNT = 10
 class LoginForm(forms.Form):
     username = forms.CharField(max_length=150, widget=forms.TextInput(attrs={"autofocus": True, "autocomplete": "username"}))
     password = forms.CharField(widget=forms.PasswordInput(attrs={"autocomplete": "current-password"}))
+    remember = forms.BooleanField(required=False)
 
 
 class CodeForm(forms.Form):
@@ -62,8 +64,42 @@ def login_view(request):
                 user.clear_failures()
                 login(request, user)
                 request.session["next_after_two_step"] = _safe_next(request)
+                request.session["remember_me"] = bool(form.cleaned_data.get("remember")) and can_stay_signed_in(user)
                 return redirect("accounts:two_step")
-    return render(request, "accounts/login.html", {"form": form, "next": request.GET.get("next", "")})
+    return render(request, "accounts/login.html", {
+        "form": form, "next": request.GET.get("next", ""), "remember_days": settings.REMEMBER_ME_DAYS,
+    })
+
+
+def can_stay_signed_in(user):
+    """Only admins may keep a long sign-in. Receptionists share clinic phones
+    and PCs, so they keep the 30-minute idle sign-out."""
+    return user.is_admin_or_above
+
+
+def _finish_sign_in(request):
+    """After the code step: give a remembered admin a long, sliding session.
+
+    The session cookie then has a real expiry date, so it survives the phone
+    closing the home-screen app (a browser-session cookie does not)."""
+    if request.session.pop("remember_me", False) and can_stay_signed_in(request.user):
+        request.session.set_expiry(settings.REMEMBER_ME_DAYS * 24 * 60 * 60)
+        request.session["long_sign_in"] = True
+
+
+def end_sessions_for(user, keep_key=None):
+    """Sign a person out on every device (sessions live in the database)."""
+    from django.contrib.sessions.models import Session
+    from django.utils import timezone
+
+    ended = 0
+    for s in Session.objects.filter(expire_date__gt=timezone.now()).iterator():
+        if s.session_key == keep_key:
+            continue
+        if str(s.get_decoded().get("_auth_user_id")) == str(user.pk):
+            s.delete()
+            ended += 1
+    return ended
 
 
 def _confirmed_totp(user):
@@ -96,7 +132,11 @@ def two_step(request):
             if used:
                 user.clear_failures()
                 otp_login(request, used)
-                audit(request, "login", new={"method": "backup_code" if used is not device else "authenticator"})
+                _finish_sign_in(request)
+                audit(request, "login", new={
+                    "method": "backup_code" if used is not device else "authenticator",
+                    "kept_signed_in": bool(request.session.get("long_sign_in")),
+                })
                 if isinstance(used, StaticDevice):
                     remaining = used.token_set.count()
                     messages.warning(
@@ -140,6 +180,7 @@ def two_step_setup(request):
             device.save()
             codes = _new_backup_codes(user)
             otp_login(request, device)
+            _finish_sign_in(request)
             audit(request, "two_step_setup_done")
             request.session["fresh_backup_codes"] = codes
             return redirect("accounts:backup_codes")
@@ -211,7 +252,19 @@ def account(request):
     static = StaticDevice.objects.filter(user=request.user).first()
     return render(request, "accounts/account.html", {
         "backup_left": static.token_set.count() if static else 0,
+        "remember_days": settings.REMEMBER_ME_DAYS,
     })
+
+
+@login_required
+@require_POST
+def sign_out_other_devices(request):
+    if not request.user.is_verified():
+        return redirect("accounts:two_step")
+    n = end_sessions_for(request.user, keep_key=request.session.session_key)
+    audit(request, "signed_out_other_devices", new={"sessions": n})
+    messages.success(request, "You are now signed out on every other phone and computer.")
+    return redirect("accounts:account")
 
 
 @require_POST

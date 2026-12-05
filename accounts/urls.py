@@ -13,6 +13,7 @@ urlpatterns = [
     path("two-step/backup-codes/new/", views.regenerate_backup_codes, name="regenerate_backup_codes"),
     path("password/", views.password_change, name="password_change"),
     path("me/", views.account, name="account"),
+    path("me/sign-out-others/", views.sign_out_other_devices, name="sign_out_others"),
 ]
 
 from . import manage_views  # noqa: E402
