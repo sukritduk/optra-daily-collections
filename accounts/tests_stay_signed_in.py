@@ -51,8 +51,15 @@ class StaySignedInTests(TestCase):
         self.assertEqual(self.client.session.get_expiry_age(), 30 * 60)
         self.assertTrue(self.client.session.get_expire_at_browser_close())
 
-    def test_receptionist_and_therapist_box_ignored(self):
-        for name, role in (("desk", Role.USER), ("physio", Role.THERAPIST)):
+    def test_therapist_who_ticks_box_gets_lasting_cookie(self):
+        u, d = self.make("physio", Role.THERAPIST)
+        self.client.post(reverse("accounts:login"), {"username": "physio", "password": PW, "remember": "1"})
+        self.client.post(reverse("accounts:two_step"), {"code": current_code(d)})
+        self.assertEqual(self.client.session.get_expiry_age(), LONG)
+        self.assertFalse(self.client.session.get_expire_at_browser_close())
+
+    def test_receptionist_box_ignored(self):
+        for name, role in (("desk", Role.USER),):
             u, d = self.make(name, role)
             c = Client()
             c.post(reverse("accounts:login"), {"username": name, "password": PW, "remember": "1"})
