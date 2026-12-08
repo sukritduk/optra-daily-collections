@@ -164,6 +164,12 @@ def dashboard(request):
             s["therapists_today"] = therapists_today(s["clinic"], today)
     grand = sum(s["total"] for s in summaries)
     prev_month = (start - timedelta(days=1)).replace(day=1)
+    expense_blocks = None
+    if request.user.has_feature("view_expenses"):
+        from expenses.services import clinic_blocks, range_queryset
+        clinic_list = list(clinics)
+        expense_blocks = clinic_blocks(
+            list(range_queryset(request.user, start, end, clinic_list).order_by("-date", "submitted_at")), clinic_list)
     return render(request, "records/dashboard.html", {
         "summaries": summaries,
         "start": start,
@@ -174,6 +180,7 @@ def dashboard(request):
         "can_browse_months": request.user.has_feature("history_any_range") and period == "month",
         "today": today,
         "period": period,
+        "expense_blocks": expense_blocks,
     })
 
 

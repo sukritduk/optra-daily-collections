@@ -17,6 +17,7 @@ from django.utils import timezone
 
 from accounts.models import Role, User
 from corporate.models import CorporateLog
+from expenses.models import Expense, ExpenseFile
 from records.models import Attachment, Clinic, DailyEntry
 
 from . import telegram
@@ -65,7 +66,8 @@ def send_summary(day, cfg=None, force=False):
     sent, errors = 0, []
     for u in recipients:
         try:
-            telegram.send(cfg.telegram_token, u.telegram.chat_id, build_summary(day, _clinics_for(u), corporate=u.has_feature("corporate_logs")))
+            telegram.send(cfg.telegram_token, u.telegram.chat_id, build_summary(day, _clinics_for(u), corporate=u.has_feature("corporate_logs"),
+                                                                            expenses=u.has_feature("view_expenses")))
             sent += 1
         except telegram.TelegramError as exc:
             errors.append(f"{u}: {exc}")
@@ -90,17 +92,25 @@ def send_corrections(cfg=None, days_back=5):
         changed = list(changed)
         corp_changed = list(CorporateLog.objects.filter(date=slog.date).filter(
             models.Q(submitted_at__gt=after) | models.Q(updated_at__gt=after)).select_related("corporate"))
-        if not changed and not corp_changed:
+        # Expenses: one added after the summary went out for that day (dated that
+        # day, or an earlier date added that day), or edited by an admin afterwards.
+        exp_changed = list(Expense.objects.filter(
+            models.Q(added_on=slog.date, submitted_at__gt=after)
+            | (models.Q(updated_at__gt=after) & (models.Q(date=slog.date) | models.Q(added_on=slog.date)))
+        ).select_related("clinic"))
+        if not changed and not corp_changed and not exp_changed:
             continue
         for u in telegram.summary_recipients():
             mine = [e.clinic.name for e in changed if u.can_access_clinic(e.clinic)]
             if u.has_feature("corporate_logs"):
                 mine += [l.corporate.name for l in corp_changed]
+            if u.has_feature("view_expenses"):
+                mine += [f"{x.clinic.name} expenses" for x in exp_changed if u.can_access_clinic(x.clinic)]
             if not mine:
                 continue
             names = ", ".join(sorted(set(mine)))
             text = build_summary(slog.date, _clinics_for(u), heading=f"Correction ({names} changed)",
-                                 corporate=u.has_feature("corporate_logs"))
+                                 corporate=u.has_feature("corporate_logs"), expenses=u.has_feature("view_expenses"))
             try:
                 telegram.send(cfg.telegram_token, u.telegram.chat_id, text)
             except telegram.TelegramError as exc:
@@ -206,7 +216,7 @@ def full_backup(cfg=None):
             info = tarfile.TarInfo("database.json.gz")
             info.size = len(db)
             tar.addfile(info, io.BytesIO(db))
-            for att in Attachment.objects.exclude(file="").iterator():
+            for att in _stored_files(Attachment.objects.exclude(file=""), ExpenseFile.objects.exclude(file="")):
                 path = os.path.join(settings.MEDIA_ROOT, att.file.name)
                 if os.path.exists(path):
                     tar.add(path, arcname=f"media/{att.file.name}")
@@ -239,6 +249,11 @@ def full_backup(cfg=None):
 
 # --- photo archive and cleanup -----------------------------------------------------
 
+def _stored_files(*querysets):
+    """Entry photos and expense bills are archived, backed up and cleaned up the same way."""
+    for qs in querysets:
+        yield from qs.iterator() if hasattr(qs, "iterator") else qs
+
 def archive_photos(cfg=None, limit=500):
     """Copy each new photo to the Drive archive once, encrypted and checked."""
     cfg = cfg or SystemSettings.load()
@@ -248,14 +263,16 @@ def archive_photos(cfg=None, limit=500):
     ensure_folders(target, cfg)
     done = 0
     errors = []
-    for att in Attachment.objects.filter(archived_at__isnull=True).exclude(file="")[:limit]:
+    for att in _stored_files(Attachment.objects.filter(archived_at__isnull=True).exclude(file="")[:limit],
+                             ExpenseFile.objects.filter(archived_at__isnull=True).exclude(file="")[:limit]):
         try:
             with att.file.open("rb") as f:
                 data = encrypt_bytes(f.read())
             with tempfile.NamedTemporaryFile(delete=False) as tmp:
                 tmp.write(data)
             try:
-                res = _upload_verified(target, tmp.name, f"att-{att.id}-{att.sha256[:12]}.bin",
+                prefix = "exp" if isinstance(att, ExpenseFile) else "att"
+                res = _upload_verified(target, tmp.name, f"{prefix}-{att.id}-{att.sha256[:12]}.bin",
                                        cfg.drive_archive_folder_id)
             finally:
                 os.unlink(tmp.name)
@@ -264,7 +281,7 @@ def archive_photos(cfg=None, limit=500):
             att.save(update_fields=["archived_at", "archive_ref"])
             done += 1
         except Exception as exc:  # noqa: BLE001
-            errors.append(f"{att.id}: {exc}")
+            errors.append(f"{'bill ' if isinstance(att, ExpenseFile) else ''}{att.id}: {exc}")
     if done or errors:
         BackupLog.objects.create(kind=BackupLog.Kind.ARCHIVE, ok=not errors, finished_at=timezone.now(),
                                  detail=f"{done} archived" + (f"; errors: {'; '.join(errors)[:1500]}" if errors else ""))
@@ -277,8 +294,9 @@ def cleanup_photos(cfg=None):
     days = max(60, cfg.photo_retention_days)
     cutoff = timezone.now() - timedelta(days=days)
     removed = 0
-    for att in Attachment.objects.filter(uploaded_at__lt=cutoff, archived_at__isnull=False,
-                                         removed_from_server_at__isnull=True).exclude(file=""):
+    old_files = dict(uploaded_at__lt=cutoff, archived_at__isnull=False, removed_from_server_at__isnull=True)
+    for att in _stored_files(Attachment.objects.filter(**old_files).exclude(file=""),
+                             ExpenseFile.objects.filter(**old_files).exclude(file="")):
         att.file.delete(save=False)
         att.file = ""
         att.removed_from_server_at = timezone.now()

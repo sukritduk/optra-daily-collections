@@ -26,7 +26,7 @@ class AttachmentTypeInline(admin.TabularInline):
 
 @admin.register(Clinic)
 class ClinicAdmin(admin.ModelAdmin):
-    list_display = ["name", "has_roster", "cap_30", "cap_60", "cap_home", "cap_group", "active"]
+    list_display = ["name", "has_roster", "cap_30", "cap_60", "cap_home", "cap_group", "expenses_enabled", "active"]
     inlines = [PaymentMethodInline, AttachmentTypeInline]
 
 

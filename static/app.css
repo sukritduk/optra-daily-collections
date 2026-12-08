@@ -368,3 +368,31 @@ tr.missing td { background: #fff6ed; }
 .period-tabs a:hover { background: var(--bg); color: var(--ink); }
 .period-tabs a.on { background: var(--brand); color: var(--brand-ink); }
 @media (max-width: 480px) { .period-tabs { display: flex; } .period-tabs a { flex: 1 1 0; padding: 6px 8px; } }
+
+/* ---------- expense tracker ---------- */
+.exp-slot + .exp-slot { margin-top: 10px; }
+.exp-slots .field-error { margin-top: 8px; }
+.exp-amount { max-width: 260px; }
+.exp-amount input { font-size: 1.15rem; }
+.paid-from[hidden] { display: none; }
+.exp-sum { margin-bottom: 14px; max-width: 420px; }
+.collected.spent { background: #fff7ed; border-color: #fed7aa; }
+.collected.spent .label, .collected.spent .big-number { color: #9a3412; }
+.collected.spent .methods li { border-top-color: #fed7aa; }
+.exp-table td { vertical-align: top; }
+.exp-table td.exp-details { min-width: 180px; white-space: normal; }
+.exp-table td.nowrap { white-space: nowrap; }
+.dash-exp .exp-table { margin-top: 10px; }
+/* One-row desktop menu with the Expenses item: slightly tighter items so it still fits. */
+@media (min-width: 861px) {
+  .main-nav { gap: 0; }
+  .main-nav a, .main-nav details.nav-group > summary { padding-left: 7px; padding-right: 7px; gap: 6px; }
+}
+.exp-slots.has-error .exp-slot + .exp-slot .upload { border-color: var(--line-2); background: #fcfcfd; }
+.exp-cards { display: none; list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: var(--radius-sm); background: #fff; }
+.exp-cards li { padding: 12px 14px; border-top: 1px solid var(--line); }
+.exp-cards li:first-child { border-top: 0; }
+.exp-cards .exp-top { display: flex; justify-content: space-between; gap: 12px; font-weight: 600; }
+.exp-cards .exp-top strong { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.exp-cards .exp-bottom { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 6px; flex-wrap: wrap; }
+@media (max-width: 860px) { .exp-table { display: none; } .exp-cards { display: block; } .dash-exp .exp-cards { margin-top: 10px; } }

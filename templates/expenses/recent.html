@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% load money %}
+{% block title %}Expenses{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Expenses</h1>
+  {% if can_add %}<a class="btn" href="{% url 'expenses:new' %}"><svg class="ic"><use href="#i-plus"/></svg>Add expense</a>{% endif %}
+</div>
+<p class="muted">Expenses added for your clinic in the last {{ days }} days. Ask an admin if one needs to be changed.</p>
+{% if expenses %}
+{% include "expenses/_table.html" with items=expenses show_clinic=True can_edit=False %}
+{% else %}
+<div class="card muted">No expenses in the last {{ days }} days.</div>
+{% endif %}
+{% endblock %}

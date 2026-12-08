@@ -341,8 +341,15 @@ def export(request):
     audit(request, "export", target=f"{fmt} {what}", new={
         "from": start.isoformat(), "to": end.isoformat(), "clinics": [c.name for c in clinics]})
     stem = f"optra-{start:%Y%m%d}-{end:%Y%m%d}"
+    with_expenses = request.user.has_feature("view_expenses")
+    if with_expenses:
+        from expenses.services import SHEET_HEADER, range_queryset, sheet_rows
+        eh, er = SHEET_HEADER, sheet_rows(range_queryset(request.user, start, end, clinics))
     if fmt == "csv":
-        header, rows = (sh, sr) if what == "sessions" else (ch, cr)
+        if what == "expenses" and with_expenses:
+            header, rows = eh, er
+        else:
+            header, rows = (sh, sr) if what == "sessions" else (ch, cr)
         resp = HttpResponse(content_type="text/csv; charset=utf-8")
         resp["Content-Disposition"] = f'attachment; filename="{stem}-{what}.csv"'
         resp.write("﻿")  # so Excel opens the ₹ and names correctly
@@ -357,6 +364,8 @@ def export(request):
     _fill_sheet(ws, ch, cr, money_cols=range(3, 4 + n_methods))
     ws2 = wb.create_sheet("Sessions")
     _fill_sheet(ws2, sh, sr, money_cols=())
+    if with_expenses:
+        _fill_sheet(wb.create_sheet("Expenses"), eh, er, money_cols=(4,))
     buf = BytesIO()
     wb.save(buf)
     resp = HttpResponse(buf.getvalue(),
