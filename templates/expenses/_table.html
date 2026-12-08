@@ -1,0 +1,27 @@
+{% load money %}
+<div class="table-wrap exp-table">
+  <table>
+    <tr><th>Date</th>{% if show_clinic %}<th>Clinic</th>{% endif %}<th>Expense details</th><th class="num">Amount</th><th>Paid by</th><th>Bill</th><th>Added by</th>{% if can_edit %}<th></th>{% endif %}</tr>
+    {% for e in items %}
+    <tr><td>{{ e.date|date:"D j M" }}{% if e.is_backdated %}<div class="muted small">added {{ e.added_on|date:"j M" }}</div>{% endif %}</td>
+      {% if show_clinic %}<td>{{ e.clinic.name }}</td>{% endif %}
+      <td class="exp-details">{{ e.details }}</td>
+      <td class="num"><strong>{{ e.amount_paise|rupees }}</strong></td>
+      <td>{{ e.get_mode_display }}{% if e.paid_from %}<div class="muted small">{{ e.paid_from }}</div>{% endif %}</td>
+      <td>{% for f in e.files.all %}<a href="{% url 'expenses:bill' f.id %}" target="_blank" rel="noopener">{% if f.content_type == "application/pdf" %}PDF{% else %}Photo{% endif %} {{ forloop.counter }}</a>{% if not forloop.last %}, {% endif %}{% empty %}<span class="muted">none</span>{% endfor %}</td>
+      <td>{{ e.submitted_by|default:"" }}{% if e.updated_by %}<div class="muted small">changed by {{ e.updated_by }}</div>{% endif %}</td>
+      {% if can_edit %}<td class="nowrap"><a class="btn secondary small" href="{% url 'expenses:edit' e.id %}?next={{ request.get_full_path|urlencode }}">Edit</a> <a class="btn secondary small" href="{% url 'expenses:delete' e.id %}">Delete</a></td>{% endif %}
+    </tr>
+    {% endfor %}
+  </table>
+</div>
+<ul class="exp-cards">
+  {% for e in items %}
+  <li>
+    <div class="exp-top"><span class="exp-what">{{ e.details }}</span><strong>{{ e.amount_paise|rupees }}</strong></div>
+    <div class="muted small">{{ e.date|date:"D j M" }}{% if show_clinic %} · {{ e.clinic.name }}{% endif %} · {{ e.get_mode_display }}{% if e.paid_from %} ({{ e.paid_from }}){% endif %}{% if e.is_backdated %} · added {{ e.added_on|date:"j M" }}{% endif %}</div>
+    <div class="small exp-bottom"><span>{% for f in e.files.all %}<a href="{% url 'expenses:bill' f.id %}" target="_blank" rel="noopener">{% if f.content_type == "application/pdf" %}PDF{% else %}Photo{% endif %} {{ forloop.counter }}</a>{% if not forloop.last %}, {% endif %}{% empty %}<span class="muted">No bill</span>{% endfor %}<span class="muted"> · by {{ e.submitted_by|default:"?" }}</span></span>
+      {% if can_edit %}<span class="nowrap"><a class="btn secondary small" href="{% url 'expenses:edit' e.id %}?next={{ request.get_full_path|urlencode }}">Edit</a> <a class="btn secondary small" href="{% url 'expenses:delete' e.id %}">Delete</a></span>{% endif %}</div>
+  </li>
+  {% endfor %}
+</ul>

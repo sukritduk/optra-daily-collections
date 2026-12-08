@@ -10,6 +10,7 @@ urlpatterns = [
     path("accounts/", include("accounts.urls")),
     path("system/", include("automation.urls")),
     path("corporate/", include("corporate.urls")),
+    path("expenses/", include("expenses.urls")),
     path("privacy/", TemplateView.as_view(template_name="privacy.html"), name="privacy"),
     path("terms/", TemplateView.as_view(template_name="terms.html"), name="terms"),
     path("", include("records.urls")),

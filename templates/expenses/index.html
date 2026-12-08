@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% load money %}
+{% block title %}Expenses{% endblock %}
+{% block content %}
+<nav class="period-tabs no-print" aria-label="Show">
+  <a href="?period=today{% if clinic_id %}&clinic={{ clinic_id }}{% endif %}"{% if period == "today" %} class="on" aria-current="page"{% endif %}>Today</a>
+  <a href="?period=yesterday{% if clinic_id %}&clinic={{ clinic_id }}{% endif %}"{% if period == "yesterday" %} class="on" aria-current="page"{% endif %}>Yesterday</a>
+  <a href="?{% if clinic_id %}clinic={{ clinic_id }}{% endif %}"{% if period == "month" %} class="on" aria-current="page"{% endif %}>This month</a>
+</nav>
+<div class="page-head">
+  <h1>Expenses, {% if period == "today" %}today{% elif period == "yesterday" %}yesterday{% elif period == "month" %}{{ start|date:"F Y" }}{% else %}{{ start|date:"j M" }} to {{ end|date:"j M Y" }}{% endif %}</h1>
+  {% if can_add %}<a class="btn" href="{% url 'expenses:new' %}"><svg class="ic"><use href="#i-plus"/></svg>Add expense</a>{% endif %}
+</div>
+<form method="get" class="card inline-form no-print">
+  <div><label for="from">From</label><input type="date" id="from" name="from" value="{{ start|date:'Y-m-d' }}" max="{{ today|date:'Y-m-d' }}"></div>
+  <div><label for="to">To</label><input type="date" id="to" name="to" value="{{ end|date:'Y-m-d' }}" max="{{ today|date:'Y-m-d' }}"></div>
+  <div><label for="clinic">Clinic</label><select id="clinic" name="clinic"><option value="">All</option>
+    {% for c in all_clinics %}<option value="{{ c.id }}" {% if clinic_id == c.id|stringformat:"d" %}selected{% endif %}>{{ c.name }}</option>{% endfor %}</select></div>
+  <div style="flex:0 0 auto"><button class="btn" type="submit">Show</button></div>
+  <div style="flex:0 0 auto"><a class="btn secondary" href="{% url 'expenses:bills_zip' %}?from={{ start|date:'Y-m-d' }}&to={{ end|date:'Y-m-d' }}{% if clinic_id %}&clinic={{ clinic_id }}{% endif %}"><svg class="ic"><use href="#i-download"/></svg>Expenses and bills (zip)</a></div>
+</form>
+{% if blocks|length > 1 %}
+<div class="card kpi"><div class="muted">All clinics · {{ count }} expense{{ count|pluralize }}</div><div class="big-number">{{ grand_fmt }}</div></div>
+{% endif %}
+{% for b in blocks %}
+<div class="card">
+  <div class="clinic-head"><h2>{{ b.clinic.name }}</h2><span class="pill">{{ b.items|length }} expense{{ b.items|length|pluralize }}</span></div>
+  {% if b.items %}
+  <div class="exp-sum">
+    <div class="collected spent"><div class="label">Spent</div><div class="big-number">{{ b.total_fmt }}</div>
+      <ul class="methods">{% for label, v in b.by_mode %}<li><span><i class="dot"></i>{{ label }}</span><span>{{ v }}</span></li>{% endfor %}</ul></div>
+  </div>
+  {% include "expenses/_table.html" with items=b.items show_clinic=False %}
+  {% else %}
+  <p class="muted">No expenses in this period.{% if not b.clinic.expenses_enabled %} The expense tracker is off for this clinic.{% endif %}</p>
+  {% endif %}
+</div>
+{% empty %}
+<div class="card">No clinic has the expense tracker switched on yet. Turn it on in Settings, Clinics.</div>
+{% endfor %}
+{% endblock %}

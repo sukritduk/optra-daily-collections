@@ -75,4 +75,17 @@
 {% empty %}
 <div class="card">You have not been given access to any clinic yet. Please ask Sukrit.</div>
 {% endfor %}
+
+{% if expense_blocks %}
+<div class="card dash-exp">
+  <div class="clinic-head"><h2><svg class="ic" style="width:20px;height:20px;vertical-align:-3px;color:var(--brand)"><use href="#i-receipt"/></svg> Expenses</h2>
+    <a class="btn secondary small" href="{% url 'expenses:index' %}{% if period != 'month' %}?period={{ period }}{% else %}?from={{ start|date:'Y-m-d' }}&to={{ end|date:'Y-m-d' }}{% endif %}">Open expenses</a></div>
+  {% for b in expense_blocks %}
+  <div class="exp-clinic">
+    <div class="muted" style="margin-top:{% if forloop.first %}0{% else %}18px{% endif %}"><strong style="color:var(--ink)">{{ b.clinic.name }}</strong> · {% if b.items %}{{ b.total_fmt }} spent{% for label, v in b.by_mode %}{% if forloop.first %} ({% endif %}{{ label }} {{ v }}{% if forloop.last %}){% else %}, {% endif %}{% endfor %}{% else %}no expenses{% endif %}</div>
+    {% if b.items %}{% include "expenses/_table.html" with items=b.items show_clinic=False can_edit=False %}{% endif %}
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
 {% endblock %}

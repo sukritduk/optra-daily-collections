@@ -17,6 +17,10 @@ class Clinic(models.Model):
     )
     cap_group = models.PositiveSmallIntegerField("Daily cap, group", default=4)
     active = models.BooleanField(default=True)
+    expenses_enabled = models.BooleanField(
+        "Expense tracker on", default=False,
+        help_text="Let staff of this clinic add daily expenses and bills.",
+    )
 
     class Meta:
         ordering = ["name"]

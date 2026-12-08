@@ -45,6 +45,7 @@ INSTALLED_APPS = [
     "records",
     "automation",
     "corporate",
+    "expenses",
 ]
 
 MIDDLEWARE = [
@@ -74,6 +75,7 @@ TEMPLATES = [
                 "accounts.context_processors.features",
                 "automation.context_processors.banners",
                 "corporate.context_processors.corporate_menu",
+                "expenses.context_processors.expenses_menu",
             ],
         },
     },
@@ -158,6 +160,11 @@ IMAGE_JPEG_QUALITY = 80
 # Business rules
 USER_BACKDATE_DAYS = 4  # receptionists may submit today and up to 4 days back
 USER_HISTORY_DAYS = 30  # receptionists see the last 30 days of entries
+# Expense tracker
+EXPENSE_BACKDATE_DAYS = 5  # receptionists may add expenses dated today and up to 5 days back
+EXPENSE_HISTORY_DAYS = 7  # receptionists see their clinics' expenses for the last 7 days
+EXPENSE_BILL_FROM_PAISE = 50000  # a bill is needed for ₹500 or more
+EXPENSE_MAX_FILES = 3
 LOGIN_MAX_FAILURES = 5
 LOGIN_LOCK_MINUTES = 15
 

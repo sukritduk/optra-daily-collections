@@ -8,9 +8,12 @@
     <label for="to">To</label><input type="date" id="to" name="to" value="{{ end|date:'Y-m-d' }}">
     <label for="clinic">Clinic</label><select id="clinic" name="clinic"><option value="">All my clinics</option>
       {% for c in clinics %}<option value="{{ c.id }}">{{ c.name }}</option>{% endfor %}</select>
-    <p><button class="btn big" type="submit" name="format" value="xlsx">Excel (collections and sessions)</button></p>
+    <p><button class="btn big" type="submit" name="format" value="xlsx">Excel (collections{% if can.view_expenses %}, sessions and expenses{% else %} and sessions{% endif %})</button></p>
     <p><button class="btn secondary" type="submit" name="format" value="csv" onclick="this.form.what.value='collections'">CSV: collections</button>
-       <button class="btn secondary" type="submit" name="format" value="csv" onclick="this.form.what.value='sessions'">CSV: sessions</button></p>
+       <button class="btn secondary" type="submit" name="format" value="csv" onclick="this.form.what.value='sessions'">CSV: sessions</button>
+       {% if can.view_expenses %}<button class="btn secondary" type="submit" name="format" value="csv" onclick="this.form.what.value='expenses'">CSV: expenses</button>{% endif %}</p>
+    {% if can.view_expenses %}<p><button class="btn secondary" type="submit" formaction="{% url 'expenses:bills_zip' %}" name="format" value="zip"><svg class="ic"><use href="#i-download"/></svg>Expenses with their bills (zip)</button></p>
+    <p class="muted small">The zip has the expense sheet and every bill for the dates chosen, in folders by date and clinic.</p>{% endif %}
     <input type="hidden" name="what" value="collections">
   </form>
   <p class="muted small">Every download is recorded in the audit log.</p>

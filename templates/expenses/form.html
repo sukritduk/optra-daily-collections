@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+{% block title %}{% if expense %}Edit expense{% else %}Add expense{% endif %}{% endblock %}
+{% block content %}
+<h1>{% if expense %}Edit expense{% else %}Add an expense{% endif %}</h1>
+{% if expense %}<p class="subtitle">Added by {{ expense.submitted_by|default:"?" }} on {{ expense.submitted_at|date:"j M Y, g:i A" }}. Every change is recorded with your name and the old and new values.</p>
+{% else %}<p class="subtitle">Anything paid out for a clinic. You can add it any time of the day{% if earliest %}, for today or up to {{ earliest|timesince:today }} back{% else %}, for today or an earlier date{% endif %}.</p>{% endif %}
+{% if errors %}<div class="msg error">Please fix the items marked in red.</div>{% endif %}
+
+<form method="post" enctype="multipart/form-data" id="expense-form" novalidate>
+  {% csrf_token %}
+  {% if expense %}<input type="hidden" name="next" value="{{ request.GET.next }}">{% endif %}
+  <div class="card">
+    <h2 class="card-title"><svg class="ic"><use href="#i-receipt"/></svg>Expense</h2>
+    <div class="inline-form">
+      <div class="{% if errors.clinic %}has-error{% endif %}"><label for="clinic">Clinic</label>
+        <select id="clinic" name="clinic">{% if clinics|length != 1 %}<option value="">Choose…</option>{% endif %}
+          {% for c in clinics %}<option value="{{ c.id }}" {% if values.clinic == c.id|stringformat:"d" %}selected{% endif %}>{{ c.name }}</option>{% endfor %}</select>
+        {% if errors.clinic %}<div class="field-error">{{ errors.clinic }}</div>{% endif %}</div>
+      <div class="{% if errors.date %}has-error{% endif %}"><label for="date">Date paid</label>
+        <input type="date" id="date" name="date" value="{{ values.date }}" max="{{ today|date:'Y-m-d' }}"{% if earliest %} min="{{ earliest|date:'Y-m-d' }}"{% endif %}>
+        {% if errors.date %}<div class="field-error">{{ errors.date }}</div>{% endif %}</div>
+    </div>
+    <div class="{% if errors.details %}has-error{% endif %}">
+      <label for="details">Expense details</label>
+      <input type="text" id="details" name="details" value="{{ values.details }}" maxlength="300" placeholder="e.g. Electricity bill for November" autocomplete="off">
+      {% if errors.details %}<div class="field-error">{{ errors.details }}</div>{% endif %}
+    </div>
+    <div class="{% if errors.amount %}has-error{% endif %}">
+      <label for="amount">Amount paid</label>
+      <div class="money-input exp-amount"><span>₹</span><input type="text" inputmode="decimal" id="amount" name="amount" value="{{ values.amount }}" placeholder="0" autocomplete="off" class="amount-only"></div>
+      {% if errors.amount %}<div class="field-error">{{ errors.amount }}</div>{% endif %}
+    </div>
+    <div class="{% if errors.mode %}has-error{% endif %}">
+      <label>Paid by</label>
+      <div class="status-choices">
+        {% for v, label in modes %}<label><input type="radio" name="mode" value="{{ v }}" {% if values.mode == v %}checked{% endif %}> {{ label }}</label>{% endfor %}
+      </div>
+      {% if errors.mode %}<div class="field-error">{{ errors.mode }}</div>{% endif %}
+    </div>
+    <div class="paid-from {% if errors.paid_from %}has-error{% endif %}" id="paid-from-box">
+      <label for="paid_from">Whose account was it paid from?</label>
+      <input type="text" id="paid_from" name="paid_from" value="{{ values.paid_from }}" maxlength="120" placeholder="e.g. Dr. Sukrit's account" autocomplete="off">
+      {% if errors.paid_from %}<div class="field-error">{{ errors.paid_from }}</div>{% endif %}
+    </div>
+  </div>
+
+  <div class="card">
+    <h2 class="card-title"><svg class="ic"><use href="#i-camera"/></svg>Bill or invoice</h2>
+    <p class="muted small" id="bill-rule">A bill is needed for ₹{{ bill_from }} or more, and optional below that. Add up to {{ max_files }} files, for example the bill and a payment screenshot. Photos (JPG, PNG, HEIC) or PDF, up to 10 MB each.</p>
+    {% for f in existing %}
+    <div class="existing-file"><a href="{% url 'expenses:bill' f.id %}" target="_blank" rel="noopener">{{ f.original_name }}</a>
+      <label><input type="checkbox" name="remove_file" value="{{ f.id }}" class="remove-file" {% if f.id|stringformat:"d" in remove_ids %}checked{% endif %}> remove</label></div>
+    {% endfor %}
+    <div class="attach exp-slots {% if errors.bills %}has-error{% endif %}" data-max="{{ max_files }}" data-existing="{{ existing|length }}" data-bill-from="{{ bill_from }}">
+      {% for i in "123" %}
+      <div class="exp-slot" data-slot="{{ forloop.counter }}">
+        <input type="file" id="bill{{ forloop.counter }}" name="bills" accept="image/*,.heic,.heif,application/pdf" class="att">
+        <label for="bill{{ forloop.counter }}" class="upload"><span class="ic-wrap"><svg class="ic"><use href="#i-camera"/></svg></span><span><span class="t1">{% if forloop.first %}Bill or invoice<span class="req-mark"> *</span>{% else %}Another file (optional){% endif %}</span><span class="t2 upload-names">Take photo or choose file</span></span></label>
+      </div>
+      {% endfor %}
+      {% if errors.bills %}<div class="field-error">{{ errors.bills }}</div>{% endif %}
+    </div>
+  </div>
+
+  <div class="submit-bar">
+    <button class="btn big" type="submit">{% if expense %}Save changes{% else %}Submit expense{% endif %}</button>
+    {% if expense %}<p style="text-align:center;margin:8px 0 0"><a href="{% url 'expenses:index' %}">Cancel</a></p>{% endif %}
+  </div>
+</form>
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+  var form = document.getElementById("expense-form");
+  var box = document.getElementById("paid-from-box");
+  var slots = form.querySelector(".exp-slots");
+  var max = parseInt(slots.dataset.max, 10), billFrom = parseFloat(slots.dataset.billFrom);
+  function amount() { var v = parseFloat((form.amount.value || "").replace(/[,₹\s]/g, "")); return isNaN(v) ? 0 : v; }
+  function kept() { return Array.prototype.filter.call(form.querySelectorAll("input.remove-file"), function (c) { return !c.checked; }).length; }
+  function sync() {
+    var mode = form.querySelector('input[name="mode"]:checked');
+    box.hidden = !(mode && mode.value === "personal");
+    var room = max - kept();
+    form.querySelectorAll(".exp-slot").forEach(function (s, i) { s.hidden = i >= room; });
+    var star = slots.querySelector(".req-mark");
+    if (star) star.hidden = !(amount() >= billFrom && kept() === 0);
+  }
+  form.addEventListener("change", sync);
+  form.amount.addEventListener("input", sync);
+  form.querySelectorAll("input.att").forEach(function (input) {
+    input.addEventListener("change", function () {
+      var up = input.parentNode.querySelector(".upload");
+      var f = input.files && input.files[0];
+      up.classList.toggle("has-files", !!f);
+      up.querySelector(".upload-names").textContent = f ? f.name + " · tap to change" : "Take photo or choose file";
+    });
+  });
+  form.addEventListener("submit", function (ev) {
+    var added = Array.prototype.filter.call(form.querySelectorAll("input.att"), function (i) { return i.files && i.files.length; }).length;
+    if (amount() >= billFrom && kept() + added === 0) {
+      ev.preventDefault();
+      slots.classList.add("has-error");
+      var err = slots.querySelector(".field-error");
+      if (!err) { err = document.createElement("div"); err.className = "field-error"; slots.appendChild(err); }
+      err.textContent = "Attach the bill or invoice. It is needed for ₹" + billFrom + " or more.";
+      slots.scrollIntoView({ behavior: "smooth", block: "center" });
+      return;
+    }
+    var btn = form.querySelector("button[type=submit]");
+    setTimeout(function () { btn.disabled = true; btn.textContent = "Saving…"; }, 0);
+  });
+  sync();
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Delete expense{% endblock %}
+{% block content %}
+<div class="card narrow">
+  <h1>Delete this expense?</h1>
+  <p><strong>{{ e.details }}</strong><br>{{ amount_fmt }}, {{ e.get_mode_display }}{% if e.paid_from %} ({{ e.paid_from }}){% endif %}<br>{{ e.clinic.name }}, {{ e.date|date:"D j M Y" }}</p>
+  <p class="muted small">It is removed from the app and the audit log keeps a record of it. Its bills stay in the Drive archive.</p>
+  <form method="post">{% csrf_token %}
+    <button class="btn danger" type="submit">Delete expense</button> <a class="btn secondary" href="{% url 'expenses:index' %}">Cancel</a>
+  </form>
+</div>
+{% endblock %}

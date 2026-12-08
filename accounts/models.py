@@ -33,15 +33,19 @@ FEATURES = {
     "corporate_logs": "View corporate logs",
     "manage_corporates": "Manage corporates, their physios and logs",
     "therapist_self": "Therapist page: own sessions and leave",
+    "submit_expense": "Add clinic expenses",
+    "view_expenses": "See all expenses, their bills and the expense downloads",
+    "edit_expenses": "Edit or delete expenses",
 }
 
 ROLE_DEFAULTS = {
-    Role.USER: {"submit_entry", "view_dashboard"},
+    Role.USER: {"submit_entry", "view_dashboard", "submit_expense"},
     Role.ADMIN: {
         "submit_entry", "view_dashboard", "history_any_range", "backdate_any",
         "edit_entries", "mark_checked", "export", "manage_therapists", "reports",
         "manage_users",  # receptionists at their own clinics only
         "corporate_logs", "manage_corporates",
+        "submit_expense", "view_expenses", "edit_expenses",
     },
     Role.THERAPIST: {"therapist_self"},
     Role.SUPERADMIN: set(FEATURES) - {"therapist_self"},
